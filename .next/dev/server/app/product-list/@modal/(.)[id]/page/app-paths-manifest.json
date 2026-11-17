@@ -1,0 +1,3 @@
+{
+  "/product-list/@modal/(.)[id]/page": "app/product-list/@modal/(.)[id]/page.js"
+}

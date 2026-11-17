@@ -1,0 +1,7 @@
+{
+  "version": 3,
+  "sources": [],
+  "sections": [
+    {"offset": {"line": 13, "column": 0}, "map": {"version":3,"sources":["file:///Users/aienmee/Documents/lab06/app/favicon.ico.mjs%20(structured%20image%20object)"],"sourcesContent":["import src from \"IMAGE\";\nexport default { src, width: 256, height: 249 }\n"],"names":["src","width","height"],"mappings":";;;;AAAA;;uCACe;IAAEA,KAAAA,mIAAG;IAAEC,OAAO;IAAKC,QAAQ;AAAI"}},
+    {"offset": {"line": 28, "column": 0}, "map": {"version":3,"sources":["file:///Users/aienmee/Documents/lab06/app/order-history/page.tsx"],"sourcesContent":["import type { Metadata } from \"next\";\nimport Link from \"next/link\";\n\nexport const metadata: Metadata = { title: \"Historia zamówień\" };\n\nexport default function OrderHistoryPage() {\n  return (\n    <section className=\"content placeholder\" aria-labelledby=\"history-title\">\n      <h1 id=\"history-title\">Historia zamówień</h1>\n      <p role=\"status\">Historia nie została jeszcze zaimplementowana.</p>\n      <p>\n        Ta funkcja pojawi się na kolejnych zajęciach. Wróć do <Link href=\"/product-list/\">katalogu produktów</Link>.\n      </p>\n    </section>\n  );\n}\n"],"names":["metadata","title","OrderHistoryPage","className","id","role","href"],"mappings":";;;;;;;AACA;;;AAEO,MAAMA,WAAqB;IAAEC,OAAO;AAAoB;AAEhD,SAASC;IACtB,qBACE,8OAAC;QAAQC,WAAU;QAAsB,mBAAgB;;0BACvD,8OAAC;gBAAGC,IAAG;0BAAgB;;;;;;0BACvB,8OAAC;gBAAEC,MAAK;0BAAS;;;;;;0BACjB,8OAAC;;oBAAE;kCACqD,8OAAC,0LAAI;wBAACC,MAAK;kCAAiB;;;;;;oBAAyB;;;;;;;;;;;;;AAInH"}}]
+}

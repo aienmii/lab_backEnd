@@ -1,0 +1,6 @@
+{
+  "version": 3,
+  "sources": [],
+  "sections": [
+    {"offset": {"line": 4, "column": 0}, "map": {"version":3,"sources":["file:///Users/aienmee/Documents/lab06/app/not-found.tsx"],"sourcesContent":["import type { Metadata } from \"next\";\nimport Link from \"next/link\";\n\nexport const metadata: Metadata = { title: \"Nie znaleziono strony\" };\n\nexport default function NotFound() {\n  return (\n    <section className=\"content error\" aria-labelledby=\"not-found-title\">\n      <h1 id=\"not-found-title\">Nie znaleziono strony</h1>\n      <p>Strona o podanym adresie nie istnieje albo została przeniesiona.</p>\n      <p>\n        <Link href=\"/\">Wróć na stronę główną</Link> lub <Link href=\"/product-list\">przejdź do katalogu</Link>.\n      </p>\n    </section>\n  );\n}\n"],"names":["metadata","title","NotFound","className","id","href"],"mappings":";;;;;;;AACA;;;AAEO,MAAMA,WAAqB;IAAEC,OAAO;AAAwB;AAEpD,SAASC;IACtB,qBACE,8OAAC;QAAQC,WAAU;QAAgB,mBAAgB;;0BACjD,8OAAC;gBAAGC,IAAG;0BAAkB;;;;;;0BACzB,8OAAC;0BAAE;;;;;;0BACH,8OAAC;;kCACC,8OAAC,0LAAI;wBAACC,MAAK;kCAAI;;;;;;oBAA4B;kCAAK,8OAAC,0LAAI;wBAACA,MAAK;kCAAgB;;;;;;oBAA0B;;;;;;;;;;;;;AAI7G"}}]
+}

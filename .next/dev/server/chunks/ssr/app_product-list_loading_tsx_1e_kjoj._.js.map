@@ -1,0 +1,6 @@
+{
+  "version": 3,
+  "sources": [],
+  "sections": [
+    {"offset": {"line": 4, "column": 0}, "map": {"version":3,"sources":["file:///Users/aienmee/Documents/lab06/app/product-list/loading.tsx"],"sourcesContent":["export default function CatalogLoading() {\n  return (\n    <div role=\"status\" aria-live=\"polite\" className=\"loading\">\n      <h1>Katalog produktów</h1>\n      <p>Ładowanie produktów…</p>\n    </div>\n  );\n}\n"],"names":["CatalogLoading","role","className"],"mappings":";;;;;;AAAe,SAASA;IACtB,qBACE,8OAAC;QAAIC,MAAK;QAAS,aAAU;QAASC,WAAU;;0BAC9C,8OAAC;0BAAG;;;;;;0BACJ,8OAAC;0BAAE;;;;;;;;;;;;AAGT"}}]
+}
