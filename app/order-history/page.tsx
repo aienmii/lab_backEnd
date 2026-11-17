@@ -9,7 +9,7 @@ export default function OrderHistoryPage() {
       <h1 id="history-title">Historia zamówień</h1>
       <p role="status">Historia nie została jeszcze zaimplementowana.</p>
       <p>
-        Ta funkcja pojawi się na kolejnych zajęciach. Wróć do <Link href="/product-list">katalogu produktów</Link>.
+        Ta funkcja pojawi się na kolejnych zajęciach. Wróć do <Link href="/product-list/">katalogu produktów</Link>.
       </p>
     </section>
   );

@@ -8,11 +8,55 @@ import {
   type StockFilter,
 } from "./types";
 
+export type CatalogSearchParams = Record<string, string | string[] | undefined>;
+
+export interface CatalogCriteria {
+  type: ProductType | "all";
+  stock: StockFilter;
+  sort: ProductSort;
+}
+
 export type CriteriaParseResult =
   | { ok: true; criteria: ProductCriteria }
   | { ok: false; errors: string[] };
 
 const ALLOWED_PARAMS = ["type", "stock", "sort"] as const;
+
+export function parseCatalogSearchParams(params: CatalogSearchParams): {
+  criteria: CatalogCriteria;
+  warnings: string[];
+} {
+  const warnings: string[] = [];
+  const read = (key: string) => {
+    const value = params[key];
+    if (Array.isArray(value) || value === "") {
+      warnings.push(`Pominięto błędne ustawienie „${key}”.`);
+      return undefined;
+    }
+    return value;
+  };
+
+  const typeValue = read("type");
+  const stockValue = read("stock");
+  const sortValue = read("sort");
+  const type = typeValue && (PRODUCT_TYPES as readonly string[]).includes(typeValue)
+    ? (typeValue as ProductType)
+    : typeValue === undefined
+      ? "all"
+      : (warnings.push("Pominięto błędne ustawienie „type”."), "all");
+  const stock = stockValue && (STOCK_FILTERS as readonly string[]).includes(stockValue)
+    ? (stockValue as StockFilter)
+    : stockValue === undefined
+      ? "all"
+      : (warnings.push("Pominięto błędne ustawienie „stock”."), "all");
+  const sort = sortValue && (PRODUCT_SORTS as readonly string[]).includes(sortValue)
+    ? (sortValue as ProductSort)
+    : sortValue === undefined
+      ? "name"
+      : (warnings.push("Pominięto błędne ustawienie „sort”."), "name");
+
+  return { criteria: { type, stock, sort }, warnings };
+}
 
 /**
  * Parses URL query parameters (type, stock, sort) into ProductCriteria.

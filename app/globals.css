@@ -1,5 +1,6 @@
 
 @import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Merriweather:wght@400;700&display=swap");
+@import "tailwindcss";
 
 /* =========================================
    DESIGN SYSTEM
@@ -296,6 +297,148 @@ body {
   background: var(--surface);
   box-shadow: var(--shadow);
   text-align: center;
+}
+
+.catalog-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 12px;
+  margin: 20px 0;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.catalog-filters label {
+  display: grid;
+  gap: 4px;
+  font-weight: 600;
+}
+
+.catalog-filters select,
+.catalog-filters button,
+.catalog-filters a,
+.product-detail button {
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 1px solid var(--primary);
+  border-radius: 6px;
+  background: white;
+  color: var(--text);
+  font: inherit;
+}
+
+.catalog-filters button,
+.catalog-filters a {
+  background: var(--primary);
+  color: white;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.filter-warning {
+  padding: 10px 14px;
+  border-left: 4px solid #b45309;
+  background: #fff7ed;
+}
+
+.product-detail {
+  max-width: 760px;
+  margin: 32px auto;
+  padding: 28px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.product-detail > img {
+  display: block;
+  width: min(100%, 320px);
+  height: auto;
+  margin: 20px 0;
+  border-radius: 12px;
+}
+
+.product-detail dl {
+  display: grid;
+  gap: 10px;
+}
+
+.product-detail dl div {
+  display: grid;
+  grid-template-columns: 150px 1fr;
+  gap: 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.product-detail dt {
+  font-weight: 700;
+}
+
+.product-detail dd {
+  margin: 0;
+}
+
+.recommendations {
+  margin: 24px 0;
+  padding: 18px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.recommendations h2 { margin-top: 0; }
+.recommendations ul {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.recommendations a {
+  display: grid;
+  gap: 4px;
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--background);
+  color: var(--text);
+}
+
+.image-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgb(15 23 42 / 70%);
+}
+.image-modal {
+  position: relative;
+  max-width: 720px;
+  padding: 24px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: 0 20px 60px rgb(0 0 0 / 30%);
+}
+.image-modal img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 70vh;
+  object-fit: contain;
+}
+.modal-close {
+  float: right;
+  padding: 8px 12px;
+  cursor: pointer;
+}
+
+@media (max-width: 600px) {
+  .recommendations ul { grid-template-columns: 1fr; }
 }
 
 /* =========================================

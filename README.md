@@ -19,7 +19,8 @@ nieznanego adresu i awarii oraz trzy rozszerzenia (API, ładowanie, eksperyment 
 | Vitest | 5.0.5 |
 | server-only | 0.0.1 |
 
-Dokładne wersje zależności przypina `package-lock.json`. Bez Tailwind, bez React Compiler, bez Cache Components.
+Dokładne wersje zależności przypina `package-lock.json`. Tailwind CSS 4 jest używany
+dla katalogu i szczegółów; React Compiler i Cache Components pozostają wyłączone.
 
 ## Uruchomienie
 
@@ -241,3 +242,75 @@ CSS Module dla kart produktów.
   `npm audit fix --force`, bo zmieniłby przypięte wersje.
 - Kolorystyka pochodzi z arkusza kursu; jasny tekst na tle `#8989e0` ma kontrast ok. 2,5:1, poniżej zalecanego
   4,5:1 (WCAG AA).
+
+## Lab 07 — szczegóły i stan katalogu w URL
+
+Dodano trasę `/product-list/[id]`. Identyfikator musi być wyłącznie nieoznaczonym
+ciągiem cyfr dziesiętnych bez zer wiodących, w zakresie `1..2147483647`.
+Niepoprawny identyfikator oraz poprawny, ale nieistniejący produkt prowadzą do
+`notFound()`, natomiast wyjątek repozytorium pozostaje wyjątkiem i trafia do
+granicy `error.tsx`. `generateMetadata` korzysta z tego samego repozytorium.
+Szczegóły pokazują nazwę, kod, kategorię, opis, cenę, stan, datę i obraz; produkt
+ze stanem `0` jest prawidłowym zasobem i ma własną stronę.
+
+Katalog przyjmuje parametry GET:
+
+| Parametr | Wartości | Domyślna |
+| --- | --- | --- |
+| `type` | `all`, `cpu`, `gpu`, `ram`, `disk` | `all` |
+| `stock` | `all`, `available`, `unavailable` | `all` |
+| `sort` | `name`, `newest` | `name` |
+
+Przykład: `/product-list?type=gpu&stock=available&sort=newest`. Formularz GET
+zachowuje pozostałe ustawienia, a skopiowany adres, odświeżenie oraz Wstecz/Dalej
+odtwarzają widok. Nieznane nazwy parametrów są ignorowane; puste, powtórzone lub
+niepoprawne wartości są zastępowane domyślnymi i zgłaszane krótkim komunikatem.
+Sortowanie po nazwie używa klucza NFC/lowercase i porządku bajtów UTF-8 z remisem
+po `id` rosnąco; `newest` sortuje datę malejąco, również z remisem po `id`.
+
+`ProductCard` i nawigacja używają `Link`, więc wspólne layouty pozostają zamontowane.
+Jedynym komponentem klienta potrzebnym do aktywnej sekcji nawigacji jest `NavLink`
+z `usePathname`; repozytorium i filtrowanie pozostają po stronie serwera. Odczyt
+`searchParams` jest wykonywany przez `await`, a jego interpretacja jest oddzielona
+od typowanego zapytania repozytorium.
+
+### Weryfikacja Lab 07
+
+Uruchomiono:
+
+```text
+npm run test — OK (62 testy)
+npm run lint — OK (2 istniejące ostrzeżenia o nieużywanym LayoutStateDemo)
+npm run build — OK; /product-list i /product-list/[id] są dynamiczne
+```
+
+## Rozszerzenia Lab 07
+
+Wszystkie rozszerzenia są zaimplementowane:
+
+- **Parallel Routes:** `app/product-list/@recommendations` jest slotem (nie segmentem
+  URL) i pokazuje deterministycznie trzy najnowsze produkty obok katalogu. `default.tsx`
+  zapewnia pusty stan slotu przy bezpośrednim wejściu i odświeżeniu.
+- **Intercepting Routes:** `app/product-list/@modal/(.)[id]` przechwytuje przejście
+  z obrazu karty do `/product-list/<id>` i pokazuje modal. Bezpośrednie wejście w ten
+  adres renderuje pełną stronę szczegółów. Zamknięcie używa `router.back()`, Escape
+  działa z klawiatury, a fokus przechodzi na przycisk zamknięcia; Wstecz/Dalej
+  kontrolują stan modala przez historię. `(.)` odnosi się do segmentu trasy i pomija
+  sloty `@modal` oraz `@recommendations`.
+- **Catch-all segments:** `/catalog/strict/[...slug]` wymaga co najmniej jednego
+  segmentu, a `/catalog/optional/[[...slug]]` dopuszcza także brak segmentów.
+  Obsługiwane są ścieżki `/<type>` i `/<type>/<id>`; liczba segmentów, kategoria
+  oraz zgodność produktu z kategorią są walidowane. `slug` jest tablicą segmentów
+  ścieżki, niezależną od parametrów query.
+- **Prerendering:** `generateStaticParams` wybiera pierwsze trzy produkty w stabilnym
+  porządku nazwy. Build potwierdza ich SSG; `dynamicParams = true` pozwala pozostałym
+  identyfikatorom pobierać aktualne dane przy żądaniu, co zachowuje zgodność z
+  przyszłą bazą danych w Lab 08.
+- **Tailwind CSS 4:** dodano `tailwindcss@4`, `@tailwindcss/postcss@4`,
+  `postcss`, `postcss.config.mjs` oraz `@import "tailwindcss"`. Klasy Tailwind
+  uzupełniają istniejące style katalogu i szczegółów bez zmiany ich zachowania.
+
+Weryfikacja rozszerzeń: `npm run test` — 62 testy OK; `npm run lint` — 0 błędów
+(dwa wcześniejsze ostrzeżenia o nieużywanym `LayoutStateDemo`); `npm run build` —
+OK, z trasami SSG dla trzech produktów, dynamicznymi trasami catch-all i trasą
+intercepted modal.

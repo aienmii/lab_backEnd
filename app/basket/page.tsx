@@ -8,9 +8,9 @@ export default function BasketPage() {
   return (
     <section className="content placeholder" aria-labelledby="basket-title">
       <h1 id="basket-title">Koszyk</h1>
-      <p role="status">Koszyk nie został jeszcze zaimplementowany.</p>
+      <p role="status">Koszyk will to be implemented in a future update.</p>
       <p>
-        Ta funkcja pojawi się na kolejnych zajęciach. Tymczasem możesz <Link href="/product-list">przejrzeć katalog</Link>.
+       <Link href="/Users/aienmee/Documents/lab06/app/layout.tsx">przejrzeć katalog</Link>.
       </p>
     </section>
   );
