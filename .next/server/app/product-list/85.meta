@@ -1,0 +1,49 @@
+{
+  "headers": {
+    "x-nextjs-stale-time": "300",
+    "x-nextjs-prerender": "1",
+    "x-next-cache-tags": "_N_T_/layout,_N_T_/product-list/layout,_N_T_/product-list/[id]/layout,_N_T_/product-list/[id]/page,_N_T_/product-list/85"
+  },
+  "segmentPaths": [
+    "/_tree",
+    "/_full",
+    "/product-list/$d$id/__PAGE__",
+    "/product-list/@modal/__DEFAULT__",
+    "/product-list/@recommendations/__DEFAULT__"
+  ],
+  "prefetchHints": {
+    "hints": 64,
+    "slots": {
+      "children": {
+        "hints": 96,
+        "slots": {
+          "children": {
+            "hints": 96,
+            "slots": {
+              "children": {
+                "hints": 160,
+                "slots": null
+              }
+            }
+          },
+          "modal": {
+            "hints": 0,
+            "slots": null
+          },
+          "recommendations": {
+            "hints": 0,
+            "slots": null
+          }
+        }
+      }
+    }
+  },
+  "routeCache": {
+    "key": "/route-cache/APP_PAGE/278e8166864ff9bfa2c1dfc6b110748a03e0b1e7f58696b8e150d87603bb6371/$/product-list/85",
+    "owner": {
+      "kind": "APP_PAGE",
+      "sourceRoute": "/product-list/[id]/page"
+    },
+    "isFallback": false
+  }
+}

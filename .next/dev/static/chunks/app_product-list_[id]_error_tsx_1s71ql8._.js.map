@@ -1,6 +1,0 @@
-{
-  "version": 3,
-  "sources": [],
-  "sections": [
-    {"offset": {"line": 4, "column": 0}, "map": {"version":3,"sources":["file:///Users/aienmee/Documents/lab06/app/product-list/[id]/error.tsx"],"sourcesContent":["\"use client\";\n\nexport default function ProductError({ reset }: { error: Error & { digest?: string }; reset: () => void }) {\n  return (\n    <section className=\"content error\" role=\"alert\">\n      <h1>Nie udało się wczytać produktu</h1>\n      <p>Wystąpił nieoczekiwany problem po stronie serwera.</p>\n      <button type=\"button\" onClick={reset}>Spróbuj ponownie</button>\n    </section>\n  );\n}\n"],"names":["ProductError","reset","className","role","type","onClick"],"mappings":";;;;;AAAA;;AAEe,SAASA,aAAa,EAAEC,KAAK,EAA6D;IACvG,qBACE,6LAAC;QAAQC,WAAU;QAAgBC,MAAK;;0BACtC,6LAAC;0BAAG;;;;;;0BACJ,6LAAC;0BAAE;;;;;;0BACH,6LAAC;gBAAOC,MAAK;gBAASC,SAASJ;0BAAO;;;;;;;;;;;;AAG5C;KARwBD"}}]
-}

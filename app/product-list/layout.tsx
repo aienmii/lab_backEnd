@@ -1,4 +1,4 @@
-import Link from "next/link";
+// import Link from "next/link";
 import type { ReactNode } from "react";
 
 // Catalog section layout: shared by the list now and by product details (/product-list/[id]) in Lab 07.

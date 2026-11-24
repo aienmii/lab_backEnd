@@ -1,0 +1,1 @@
+{"version":3,"sources":["../../../../app/product-list/%40modal/default.tsx"],"sourcesContent":["export default function ModalDefault() {\n  return null;\n}\n"],"names":["ModalDefault"],"mappings":"wDAAe,SAASA,EACtB,OAAO,IACT"}

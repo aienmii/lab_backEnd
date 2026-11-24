@@ -1,0 +1,17 @@
+{
+  "/_global-error/page": "app/_global-error/page.js",
+  "/_not-found/page": "app/_not-found/page.js",
+  "/about/page": "app/about/page.js",
+  "/api/products/route": "app/api/products/route.js",
+  "/basket/page": "app/basket/page.js",
+  "/catalog/optional/[[...slug]]/page": "app/catalog/optional/[[...slug]]/page.js",
+  "/catalog/page": "app/catalog/page.js",
+  "/catalog/strict/[...slug]/page": "app/catalog/strict/[...slug]/page.js",
+  "/favicon.ico/route": "app/favicon.ico/route.js",
+  "/order-history/page": "app/order-history/page.js",
+  "/page": "app/page.js",
+  "/product-list/@modal/(.)[id]/page": "app/product-list/@modal/(.)[id]/page.js",
+  "/product-list/@recommendations/page": "app/product-list/@recommendations/page.js",
+  "/product-list/[id]/page": "app/product-list/[id]/page.js",
+  "/product-list/page": "app/product-list/page.js"
+}

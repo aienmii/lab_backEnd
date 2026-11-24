@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { SITE } from "@/lib/site";
-import LayoutStateDemo from "@/components/LayoutStateDemo";
+// import LayoutStateDemo from "@/components/LayoutStateDemo";
 
 export default function HomePage() {
   return (

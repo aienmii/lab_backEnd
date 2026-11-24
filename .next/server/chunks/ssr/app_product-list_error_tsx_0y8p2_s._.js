@@ -1,0 +1,3 @@
+module.exports=[58903,a=>{"use strict";var b=a.i(87924),c=a.i(72131);a.s(["default",0,function({error:a,retry:d}){return(0,c.useEffect)(()=>{console.error(a)},[a]),(0,b.jsxs)("section",{className:"content error",role:"alert","aria-labelledby":"catalog-error-title",children:[(0,b.jsx)("h1",{id:"catalog-error-title",children:"Nie udało się wczytać katalogu"}),(0,b.jsx)("p",{children:"Wystąpił nieoczekiwany problem po stronie serwera. Spróbuj ponownie za chwilę."}),a.digest&&(0,b.jsxs)("p",{className:"muted",children:["Kod zgłoszenia: ",a.digest]}),(0,b.jsx)("button",{type:"button",onClick:()=>d(),children:"Spróbuj ponownie"})]})}])}];
+
+//# sourceMappingURL=app_product-list_error_tsx_0y8p2_s._.js.map

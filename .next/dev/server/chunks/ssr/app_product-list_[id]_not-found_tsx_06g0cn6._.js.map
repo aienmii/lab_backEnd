@@ -1,6 +1,0 @@
-{
-  "version": 3,
-  "sources": [],
-  "sections": [
-    {"offset": {"line": 4, "column": 0}, "map": {"version":3,"sources":["file:///Users/aienmee/Documents/lab06/app/product-list/[id]/not-found.tsx"],"sourcesContent":["import Link from \"next/link\";\n\nexport default function ProductNotFound() {\n  return (\n    <section className=\"content error\">\n      <h1>Nie znaleziono produktu</h1>\n      <p>Produkt o podanym identyfikatorze nie istnieje.</p>\n      <Link href=\"/product-list\">Wróć do katalogu</Link>\n    </section>\n  );\n}\n"],"names":["ProductNotFound","className","href"],"mappings":";;;;;AAAA;;;AAEe,SAASA;IACtB,qBACE,8OAAC;QAAQC,WAAU;;0BACjB,8OAAC;0BAAG;;;;;;0BACJ,8OAAC;0BAAE;;;;;;0BACH,8OAAC,0LAAI;gBAACC,MAAK;0BAAgB;;;;;;;;;;;;AAGjC"}}]
-}

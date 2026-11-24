@@ -6,7 +6,9 @@ const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
   globalIgnores([
-    ".next/**",
+    "**/.next/**",
+    "**/node_modules/**",
+    "Labka/**",
     "out/**",
     "build/**",
     "next-env.d.ts",

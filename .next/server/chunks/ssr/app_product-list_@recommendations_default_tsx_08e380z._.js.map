@@ -1,0 +1,1 @@
+{"version":3,"sources":["../../../../app/product-list/%40recommendations/default.tsx"],"sourcesContent":["export default function RecommendationsDefault() {\n  return null;\n}\n"],"names":["RecommendationsDefault"],"mappings":"wDAAe,SAASA,EACtB,OAAO,IACT"}

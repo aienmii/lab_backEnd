@@ -1,0 +1,25 @@
+1:"$Sreact.fragment"
+2:I[22016,["/_next/static/chunks/3mjyv7ek3itgg.js"],""]
+3:I[97367,["/_next/static/chunks/3mjyv7ek3itgg.js"],"OutletBoundary"]
+4:"$Sreact.suspense"
+8:I[97367,["/_next/static/chunks/3mjyv7ek3itgg.js"],"ViewportBoundary"]
+9:I[97367,["/_next/static/chunks/3mjyv7ek3itgg.js"],"MetadataBoundary"]
+a:I[27201,["/_next/static/chunks/3mjyv7ek3itgg.js"],"IconMark"]
+c:I[39756,["/_next/static/chunks/3mjyv7ek3itgg.js"],"default"]
+d:I[37457,["/_next/static/chunks/3mjyv7ek3itgg.js"],"default"]
+10:I[56304,["/_next/static/chunks/3mjyv7ek3itgg.js"],"default"]
+11:I[25065,["/_next/static/chunks/3mjyv7ek3itgg.js"],"default"]
+:HL["/_next/static/chunks/32gsza0vwvdk-.css","style"]
+7:X
+f:X
+f:C
+0:{"buildId":"TzWuY2gUyoZkZlOPE4Thz","data":[{"rsc":["$","$1","c",{"children":[["$","section",null,{"className":"content placeholder","aria-labelledby":"history-title","children":[["$","h1",null,{"id":"history-title","children":"Historia zamówień"}],["$","p",null,{"role":"status","children":"Historia nie została jeszcze zaimplementowana."}],["$","p",null,{"children":["Ta funkcja pojawi się na kolejnych zajęciach. Wróć do ",["$","$L2",null,{"href":"/product-list/","children":"katalogu produktów"}],"."]}]]}],null,["$","$L3",null,{"children":["$","$4",null,{"name":"Next.MetadataOutlet","children":"$@5"}]}]]}],"isPartial":"$@6","staleTime":"$7","varyParams":null},{"rsc":["$","$1","h",{"children":[null,["$","$L8",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}]]}],["$","div",null,{"hidden":true,"children":["$","$L9",null,{"children":["$","$4",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"Historia zamówień | Computer Shop 2026"}],["$","meta","1",{"name":"description","content":"Sklep komputerowy — projekt laboratoryjny z Programowania BackEnd (Next.js, App Router)."}],["$","meta","2",{"name":"author","content":"Anastasiia Bohatyr"}],["$","link","3",{"rel":"icon","href":"/favicon.ico?favicon.3ah5cqi103-cn.ico","sizes":"256x249","type":"image/x-icon"}],["$","$La","4",{}]]}]}]}],null]}],"isPartial":"$@b","staleTime":"$7","varyParams":null},{"rsc":["$","$1","c",{"children":[null,["$","$Lc",null,{"parallelRouterKey":"children","template":["$","$Ld",null,{}]}]]}],"isPartial":"$@e","staleTime":"$7","varyParams":"$f"},{"rsc":["$","$1","c",{"children":[[["$","link","0",{"rel":"stylesheet","href":"/_next/static/chunks/32gsza0vwvdk-.css","precedence":"next"}],["$","script","script-0",{"src":"/_next/static/chunks/3mjyv7ek3itgg.js","async":true}]],["$","html",null,{"lang":"pl","children":["$","body",null,{"children":[["$","a",null,{"className":"skip-link","href":"#main-content","children":"Przejdź do treści"}],["$","div",null,{"id":"page","children":[["$","header",null,{"id":"main-header","children":[["$","p",null,{"id":"logo","children":["$","$L2",null,{"href":"/","children":"Computer Shop 2026"}]}],["$","nav",null,{"aria-label":"Główna nawigacja","children":["$","ul",null,{"children":[["$","li","/",{"children":["$","$L10",null,{"href":"/","children":"Start"}]}],["$","li","/product-list",{"children":["$","$L10",null,{"href":"/product-list","children":"Katalog"}]}],["$","li","/basket",{"children":["$","$L10",null,{"href":"/basket","children":"Koszyk"}]}],["$","li","/order-history",{"children":["$","$L10",null,{"href":"/order-history","children":"Historia zamówień"}]}],["$","li","/about",{"children":["$","$L10",null,{"href":"/about","children":"O sklepie"}]}]]}]}]]}],["$","main",null,{"id":"main-content","tabIndex":-1,"children":["$","$Lc",null,{"parallelRouterKey":"children","template":["$","$Ld",null,{}],"notFound":[["$","section",null,{"className":"content error","aria-labelledby":"not-found-title","children":[["$","h1",null,{"id":"not-found-title","children":"Nie znaleziono strony"}],["$","p",null,{"children":"Strona o podanym adresie nie istnieje albo została przeniesiona."}],["$","p",null,{"children":[["$","$L2",null,{"href":"/","children":"Wróć na stronę główną"}]," lub ",["$","$L2",null,{"href":"/product-list","children":"przejdź do katalogu"}],"."]}]]}],[]]}]}],["$","footer",null,{"id":"main-footer","children":[["$","p",null,{"children":["© 2026 ","Computer Shop 2026"," · ","Anastasiia Bohatyr"]}],["$","p",null,{"children":"Programowanie BackEnd, Katedra Informatyki Stosowanej M-7, Politechnika Krakowska"}],["$","$L11",null,{}]]}]]}]]}]}]]}],"isPartial":"$@12","staleTime":"$7","varyParams":null}],"isUpgradeableISRFallback":false,"a":"$@13","rootVaryParams":null,"needsRuntimeRequest":"$@14"}
+5:null
+7:300
+14:true
+7:C
+13:0
+b:"$undefined"
+e:"$undefined"
+12:"$undefined"
+6:"$undefined"

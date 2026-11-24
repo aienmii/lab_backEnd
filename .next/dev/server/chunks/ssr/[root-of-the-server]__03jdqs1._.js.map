@@ -1,7 +1,0 @@
-{
-  "version": 3,
-  "sources": [],
-  "sections": [
-    {"offset": {"line": 10, "column": 0}, "map": {"version":3,"sources":["file:///Users/aienmee/Documents/lab06/app/basket/page.tsx"],"sourcesContent":["import type { Metadata } from \"next\";\nimport Link from \"next/link\";\n\nexport const metadata: Metadata = { title: \"Koszyk\" };\n\n// A missing feature is a normal, expected state — not an error and not a 404.\nexport default function BasketPage() {\n  return (\n    <section className=\"content placeholder\" aria-labelledby=\"basket-title\">\n      <h1 id=\"basket-title\">Koszyk</h1>\n      <p role=\"status\">Koszyk will to be implemented in a future update.</p>\n      <p>\n       <Link href=\"/Users/aienmee/Documents/lab06/app/layout.tsx\">przejrzeć katalog</Link>.\n      </p>\n    </section>\n  );\n}\n"],"names":["metadata","title","BasketPage","className","id","role","href"],"mappings":";;;;;;;AACA;;;AAEO,MAAMA,WAAqB;IAAEC,OAAO;AAAS;AAGrC,SAASC;IACtB,qBACE,8OAAC;QAAQC,WAAU;QAAsB,mBAAgB;;0BACvD,8OAAC;gBAAGC,IAAG;0BAAe;;;;;;0BACtB,8OAAC;gBAAEC,MAAK;0BAAS;;;;;;0BACjB,8OAAC;;kCACA,8OAAC,0LAAI;wBAACC,MAAK;kCAAgD;;;;;;oBAAwB;;;;;;;;;;;;;AAI1F"}},
-    {"offset": {"line": 79, "column": 0}, "map": {"version":3,"sources":["file:///Users/aienmee/Documents/lab06/app/favicon.ico.mjs%20(structured%20image%20object)"],"sourcesContent":["import src from \"IMAGE\";\nexport default { src, width: 256, height: 249 }\n"],"names":["src","width","height"],"mappings":";;;;AAAA;;uCACe;IAAEA,KAAAA,mIAAG;IAAEC,OAAO;IAAKC,QAAQ;AAAI"}}]
-}

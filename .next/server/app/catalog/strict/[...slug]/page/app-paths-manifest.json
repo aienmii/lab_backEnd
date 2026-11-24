@@ -1,0 +1,3 @@
+{
+  "/catalog/strict/[...slug]/page": "app/catalog/strict/[...slug]/page.js"
+}

@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
+import type { ReactNode } from "react";
 import SiteFooter from "@/components/SiteFooter";
 import SiteHeader from "@/components/SiteHeader";
 import { SITE } from "@/lib/site";
 import "./globals.css";
-import LayoutStateDemo from "@/components/LayoutStateDemo";
+// import LayoutStateDemo from "@/components/LayoutStateDemo";
 
 export const metadata: Metadata = {
   title: {
@@ -14,7 +15,7 @@ export const metadata: Metadata = {
   authors: [{ name: SITE.author }],
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="pl">
       <body>

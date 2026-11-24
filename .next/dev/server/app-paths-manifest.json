@@ -1,9 +1,0 @@
-{
-  "/_not-found/page": "app/_not-found/page.js",
-  "/basket/page": "app/basket/page.js",
-  "/order-history/page": "app/order-history/page.js",
-  "/page": "app/page.js",
-  "/product-list/@modal/(.)[id]/page": "app/product-list/@modal/(.)[id]/page.js",
-  "/product-list/[id]/page": "app/product-list/[id]/page.js",
-  "/product-list/page": "app/product-list/page.js"
-}

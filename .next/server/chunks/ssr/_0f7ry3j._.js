@@ -1,0 +1,3 @@
+module.exports=[46029,a=>{"use strict";var b=a.i(87924),c=a.i(72131),d=a.i(50944);a.s(["default",0,function(){let a=(0,d.useRouter)(),e=(0,c.useRef)(null);return(0,c.useEffect)(()=>{e.current?.focus();let b=b=>{"Escape"===b.key&&a.back()};return document.addEventListener("keydown",b),()=>document.removeEventListener("keydown",b)},[a]),(0,b.jsx)("button",{ref:e,type:"button",className:"modal-close",onClick:()=>a.back(),"aria-label":"Zamknij podgląd obrazu",children:"Zamknij"})}])},33354,(a,b,c)=>{"use strict";c._=function(a){return a&&a.__esModule?a:{default:a}}}];
+
+//# sourceMappingURL=_0f7ry3j._.js.map
