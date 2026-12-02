@@ -1,316 +1,201 @@
-# Computer Shop 2026 — Lab 06
+# Computer Shop — laboratoria 06–08
 
-Autorka: Anastasiia Bohatyr
+Projekt Next.js sklepu komputerowego. Laboratorium 08 zastępuje odczyt produktów z JSON relacyjną bazą PostgreSQL i Prisma ORM. Zachowuje kontrakt katalogu i szczegółów z laboratorium 07 oraz zawiera trwały koszyk, checkout, historię zamówień, analizę indeksu i atomową rezerwację stanu.
 
-Podstawa aplikacji sklepu komputerowego (Programowanie BackEnd, KIS M-7, PK): routing App Router,
-wspólny layout, repozytorium produktów po stronie serwera z walidacją danych, obsługa pustego wyniku,
-nieznanego adresu i awarii oraz trzy rozszerzenia (API, ładowanie, eksperyment z layoutem).
-
-## Wersje
+## Wersje i zależności
 
 | Narzędzie | Wersja |
 | --- | --- |
-| Node.js | 24.22.1 (24 LTS, `.nvmrc`, `engines`) |
-| npm | 11.19.1 |
-| Next.js | 16.3.8 (Turbopack, konfiguracja domyślna) |
+| Node.js | 24 LTS (`.nvmrc`: 24.22.1) |
+| Next.js | 16.3.8 |
 | React / React DOM | 19.2.8 |
 | TypeScript | 5.9.3 |
-| ESLint | 9.39.5 (`eslint-config-next` 16.3.8) |
-| Vitest | 5.0.5 |
-| server-only | 0.0.1 |
+| Prisma CLI / Client / adapter-pg | 7.10.1 (przypięte dokładnie) |
+| PostgreSQL | 17 (`postgres:17`) |
+| npm | lockfile v3 |
 
-Dokładne wersje zależności przypina `package-lock.json`. Tailwind CSS 4 jest używany
-dla katalogu i szczegółów; React Compiler i Cache Components pozostają wyłączone.
+Prisma CLI i aplikacja używają tego samego PostgreSQL URL, ale osobnych konfiguracji połączenia: `prisma.config.ts` dla CLI, `PrismaPg` dla `PrismaClient`. Nie używamy klienta importowanego z `@prisma/client`; generator Prisma 7 tworzy klienta w `lib/generated/prisma`.
 
-## Uruchomienie
+## Instalacja i uruchomienie
+
+Skopiuj `.env.example` do `.env`, zachowując istniejący lokalny plik, jeśli go masz. Hasła w przykładzie są przeznaczone wyłącznie do lokalnego środowiska:
 
 ```bash
+cp -n .env.example .env
 npm ci
+npm run db:up
+npm run db:validate
+npm run db:deploy
+npm run db:generate
+npm run db:seed
+npm run dev
+```
+
+Wersja produkcyjna:
+
+```bash
+npm run build
+npm run start
+```
+
+Docker Compose uruchamia PostgreSQL 17 na `127.0.0.1:5432`, z healthcheckiem `pg_isready` i nazwanym wolumenem `postgres_data`. Adres w `.env` łączy hosta z opublikowanym portem; inne kontenery tej sieci używają hosta `postgres`. `npm run db:stop` zatrzymuje usługę bez usuwania danych. Zwykły restart nie wymaga `docker compose down -v`; ta komenda usuwa dane wolumenu. Nie zmieniaj hasła lub głównej wersji obrazu dla istniejącego wolumenu bez planu migracji.
+
+W repozytorium znajdują się `.env.example`, schemat, migracje i lockfile, ale nie `.env`, dane wolumenu ani wygenerowany `lib/generated/prisma`. Po zmianie schematu lokalny generator odtwarza klienta. `migrate dev` służy do przygotowania lokalnej migracji; `migrate deploy` stosuje zatwierdzoną historię migracji i jest poleceniem dla odtworzenia środowiska.
+
+## Polecenia bazy i testów
+
+```bash
+npm run db:up
+npm run db:validate
+npm run db:generate
+npm run db:migrate -- --create-only --name opis_zmiany
+npm run db:migrate
+npm run db:deploy
+npm run db:seed
+npm run db:stop
+
 npm run lint
+npm run test:integration
 npm run test
 npm run build
-npm run start          # http://localhost:3000
 ```
 
-Pozostałe skrypty:
+`npm run test:integration` wymaga `DATABASE_URL_TEST` kierującego do odrębnej bazy o nazwie zakończonej `_test`. Skrypt sprawdza adres przed użyciem, tworzy bazę testową, jeśli jej brakuje, stosuje wyłącznie zapisane migracje, uruchamia seed dwukrotnie, testy repozytorium i workflow koszyka/checkoutu, próbę rezerwacji oraz porównanie planów zapytania. Wymaga uprawnień PostgreSQL do utworzenia testowej bazy. Testy workflow używają wyłącznie tymczasowego użytkownika i produktów w bazie `_test`, a po zakończeniu sprzątają te rekordy.
+
+Uruchom test integracyjny przed `npm run test`, jeśli `DATABASE_URL_TEST` jest ustawiony: zwykły Vitest również wykona wtedy testy repozytorium i potrzebuje zmigrowanej, seedowanej bazy `_test`. Bez tego adresu test integracyjny jest pomijany.
+
+Zmiana stanu jednego, istniejącego produktu jest dostępna wyłącznie jako narzędzie lokalne:
 
 ```bash
-npm run dev
-npm run generate:data     # node scripts/generate-products.mjs [ziarno], domyślnie 2026
-npm run generate:images   # odtwarza public/images/products/*.webp (sharp z Next.js)
+npm run db:set-amount -- 1 12
 ```
 
-## Trasy
+Argumenty muszą być dodatnim ID i nieujemną ilością z zakresu PostgreSQL `int`; skrypt wymaga dokładnie jednego zmienionego rekordu. Zmiana stanu magazynowego nie jest publicznie dostępna; koszyk i checkout używają Server Actions.
 
-| URL | Zawartość | Renderowanie |
-| --- | --- | --- |
-| `/` | informacja o projekcie i autorze | statyczne |
-| `/product-list` | katalog (nazwa, kategoria, cena, dostępność), sortowanie po nazwie | dynamiczne (`connection()`) |
-| `/basket` | „Koszyk nie został jeszcze zaimplementowany.” | statyczne |
-| `/order-history` | „Historia nie została jeszcze zaimplementowana.” | statyczne |
-| `/about` | informacja o sklepie i projekcie | statyczne |
-| `/api/products` | read-only API (rozszerzenie) | dynamiczne |
-| inny URL | `app/not-found.tsx` z linkami powrotu, HTTP 404 | — |
+## Model, relacje i ograniczenia
 
-## Struktura
+`Category` zawiera cztery stabilne kody (`cpu`, `gpu`, `ram`, `disk`) i relację jeden-do-wielu z `Product`. Product zachowuje identyfikator i pozostałe wartości z `data/products.json`; cena jest liczbą całkowitą groszy, data jest `timestamptz(3)`, a obrazy są lokalnymi plikami aplikacji. `nameSortKey` oblicza wspólna funkcja `nameSortKey()` używana wcześniej przez adapter JSON; SQL ustawia kolumnę z `COLLATE "C"`.
 
-```
-app/
-  layout.tsx               root layout: <html lang="pl">, metadane, nagłówek, nawigacja, stopka
-  page.tsx, about/, basket/, order-history/
-  not-found.tsx            główny widok 404
-  product-list/
-    layout.tsx             layout sekcji katalogu (okruszki + nota o cenach) — wspólny z detalami w Lab 07
-    page.tsx               Server Component, czyta repozytorium
-    loading.tsx            stan ładowania (rozszerzenie)
-    error.tsx              granica błędu (Client Component, retry())
-  api/products/route.ts    GET /api/products (rozszerzenie)
-components/
-  SiteHeader.tsx, SiteFooter.tsx   komponenty serwerowe
-  NavLink.tsx                      klient: usePathname() → aria-current / .active
-  LayoutStateDemo.tsx              klient: licznik w layoucie (rozszerzenie)
-  products/ProductList.tsx, ProductCard.tsx   komponenty serwerowe
-  products/DescriptionToggle.tsx   klient: rozwijanie opisu (dostaje tylko jeden string)
-lib/products/
-  types.ts                 Product, ProductCriteria, ProductRepository, stałe kategorii
-  validation.ts            walidacja rzeczywistych danych (czyste funkcje)
-  query.ts                 klucz nazwy, filtrowanie i sortowanie (czyste funkcje)
-  criteria.ts              parsowanie parametrów URL → ProductCriteria (API)
-  create-repository.ts     repozytorium nad dowolnym asynchronicznym źródłem
-  repository.ts            import "server-only"; źródło = data/products.json
-data/products.json         100 produktów (wygenerowane, poza public/)
-scripts/                   generator danych i obrazów
-tests/                     testy Vitest
-```
+Historia migracji tworzy klucze główne, unikalny kod produktu, klucze obce i uzasadnione zapytaniami indeksy. Ręczne ograniczenia SQL wymuszają dozwolony kod kategorii, dodatnie ID, format kodu produktu, niepustą nazwę, nieujemną cenę i stan. Produkt wymaga istniejącej kategorii, a usunięcie kategorii lub produktu powiązanego z rekordem chronionym przez klucz obcy jest zablokowane. Ograniczenia w SQL nadal działają, gdy zapis omija kod aplikacji i walidację TypeScript.
 
-## Dane i kontrakt
+Obecne modele `Cart`, `CartItem`, `Order` i `OrderItem` oraz ich ograniczenia są ponownie użyte; nie dodaję duplikatów ani nie zmieniam zastosowanych migracji. Nowa, addytywna migracja dodaje opcjonalny UUID `Order.checkoutKey` z unikalnym indeksem, bez zmiany lub usunięcia dotychczasowych zamówień.
 
-- `data/products.json` generuje `scripts/generate-products.mjs` (PRNG mulberry32, ziarno 2026). Ponowne
-  uruchomienie z tym samym ziarnem daje identyczny bajtowo plik (sprawdzone porównaniem skrótów).
-- W danych: wszystkie kategorie (`cpu`, `gpu`, `ram`, `disk`, po 25), 30 produktów z `amount = 0` (co najmniej jeden
-  w każdej kategorii), nazwy z polskimi znakami, nazwy pisane w całości wielkimi i małymi literami, 7 par
-  identycznych nazw z różnymi `id` (np. 12 i 44, 6 i 98) oraz jedna nazwa zapisana w Unicode NFD (`id` 23).
-- `price` to całkowite grosze; widok formatuje złote przez `Intl.NumberFormat("pl-PL", { currency: "PLN" })`.
-- Walidator (`lib/products/validation.ts`) sprawdza: tablicę na wejściu, brak nieznanych pól, `id` / `price` /
-  `amount` przez `Number.isSafeInteger` i zakresy z tabeli, `code` `^[A-Z0-9]{10}$`, unikalność `id` i `code`,
-  niepuste `name` po `trim()`, poprawny Unicode (`isWellFormed()`) i brak U+0000 w tekstach, `type` z listy,
-  datę (format, lata 0001–9999, rzeczywiste istnienie, `new Date(date).toISOString() === date`),
-  `image` jako lokalny URL `/images/products/…`. Zwraca nowe, zamrożone obiekty albo rzuca `ProductValidationError`
-  z listą wszystkich problemów.
-- Repozytorium (`ProductRepository`): `getProducts(criteria)` z polami `type`, `stock` (`all` / `available` /
-  `unavailable`) i `sort` (`name` / `newest`), `getProductById(id)` → `Product | null`. Pusty wynik to `[]`.
-  Awaria źródła odrzuca Promise — repozytorium nie wywołuje `notFound()` i nie zamienia błędu na `null`/`[]`.
-  Import `server-only` sprawdzony: tymczasowy import repozytorium w `DescriptionToggle.tsx` przerywa `next build`.
-  Plik jest czytany raz i trzymany w pamięci procesu; nieudany odczyt nie jest cache'owany (retry czyta ponownie).
-- Sortowanie `name`: klucz `name.normalize("NFC").toLowerCase().normalize("NFC")`, porównanie bajtów UTF-8
-  przez `Buffer.compare`, remis → `id` rosnąco. `newest`: czas malejąco, remis → `id` rosnąco. Wejście nie jest mutowane.
+### Koszyk i składanie zamówień
 
-### Uwaga o próbie zgodności z instrukcji
+`User` zawiera wymagane pola Better Auth: tekstowe `id`, `name`, unikalny `email`, `emailVerified`, opcjonalne `image`, `createdAt` i `updatedAt`. Seed tworzy fikcyjne konto `lab08-demo@example.invalid` bez hasła; nie ma jeszcze sesji, dostawców logowania ani publicznego uwierzytelniania.
 
-Dla par `(2,"ALFA") (1,"alfa") (3,"Beta") (4,"Zeta") (5,"Alfa") (6,"Łącznik")` instrukcja podaje kolejność
-`1, 2, 3, 4, 5, 6`. Zgodnie z opisaną regułą wynik to jednak **`1, 2, 5, 3, 4, 6`**: „ALFA”, „alfa” i „Alfa”
-mają ten sam klucz `alfa`, więc remis rozstrzyga `id` (1, 2, 5); „łącznik” zaczyna się bajtami `C5 82`, czyli
-po ASCII „zeta”. Testy sprawdzają kolejność wynikającą z reguły (z dodanymi „Ą” i „Ą”:
-`1, 2, 5, 3, 4, 7, 8, 6`) — fixture w `tests/fixtures.ts`, do ponownego użycia przy adapterze bazy w Lab 08.
+Relacja użytkownik–koszyk jest jeden-do-jednego (`Cart.userId` jest unikalne). `CartItem` używa klucza złożonego `(cartId, productId)`, więc ponowne dodanie produktu zwiększa ilość istniejącego wiersza. Formularze w katalogu, szczegółach produktu i koszyku zapisują zmiany przez Server Actions; wejście jest walidowane po stronie serwera. Ilość musi być od 1 do 99 i nie może przekraczać bieżącego stanu. Usunięcie koszyka kaskadowo usuwa pozycje, a produkt użyty w koszyku lub zamówieniu jest chroniony kluczem obcym `RESTRICT`.
 
-## Testy (Vitest)
+Checkout sprawdza właściciela, niepusty koszyk, istniejące produkty i stan magazynowy, po czym w jednej transakcji `Serializable` atomowo zmniejsza stan warunkowym `UPDATE ... WHERE amount >= quantity`, zapisuje zamówienie i snapshoty, a na końcu czyści koszyk. Konflikty serializacji i naruszenia unikalności są ponawiane z ograniczoną liczbą prób. Formularz wysyła UUID klucza idempotencji, który zostaje zapisany przy zamówieniu: równoczesne lub ponowione żądanie z tym samym kluczem zwraca wcześniej utworzone zamówienie, nawet jeżeli użytkownik zdążył później napełnić koszyk. Numer zamówienia ma losowy, 112-bitowy składnik i jest chroniony istniejącym indeksem unikalnym. Błąd w dowolnym kroku wycofuje całą transakcję.
 
-`tests/query.test.ts`, `tests/validation.test.ts`, `tests/criteria.test.ts` — 51 testów:
-oba kierunki sortowania i remisy, fixture nazw bez mutowania wejścia (zamrożone obiekty), filtry dostępności
-i kategorii, pusta lista, `null` dla nieznanego ID, odrzucenie awarii źródła; walidator odrzuca duplikat `id`
-i `code`, ujemną cenę, 2147483648 w `id`/`price`/`amount`, niepoprawne daty (30 lutego, brak milisekund,
-strefa inna niż UTC, rok 0000, format akceptowany przez `Date.parse`), U+0000 i samotne surogaty;
-plik `data/products.json` przechodzi walidację i spełnia wymagania zbioru; parametry API.
+`/basket` pokazuje bieżące ceny i stan, umożliwia dodawanie, zwiększanie, zmniejszanie, ustawianie ilości i usuwanie produktów, oblicza sumę w groszach oraz pozwala złożyć zamówienie. Zmiany ponownie walidują stan i po zapisie odświeżają dotknięte strony. Baza pozostaje jedynym trwałym źródłem danych.
 
-## Wynik sprawdzeń (2026-10-26, Node 24.22.1, npm 11.19.1)
+### Historia zamówień
 
-| Krok | Wynik |
-| --- | --- |
-| `npm ci` | OK (po uzupełnieniu `package-lock.json` o brakujące `@emnapi/core` i `@emnapi/runtime` 1.11.3) |
-| `npm run lint` | OK, bez ostrzeżeń |
-| `npm run test` | OK, 3 pliki, 51 testów |
-| `npm run build` | OK; `/product-list` i `/api/products` dynamiczne, pozostałe statyczne |
-| `npm run start` | `/`, `/product-list`, `/basket`, `/order-history`, `/about` → 200; `/nope` → 404 z własnym widokiem |
-| API | `?type=cpu&stock=unavailable&sort=newest` → 200; `?type=psu&x=1` → 400 z listą błędów; poprawne zapytanie bez wyników → 200 `[]` |
+Seed tworzy cztery zamówienia demonstracyjne z unikalnymi, stałymi numerami; checkout zapisuje nowe zamówienia ze statusem `PENDING`. `OrderItem` zachowuje nazwę, kod i cenę produktu z chwili zakupu oraz ilość i dokładne sumy w groszach. Kwoty są `BIGINT`, nie zmiennoprzecinkowymi złotymi; SQL wymusza dodatnią ilość, nieujemną cenę i zgodność sumy pozycji z ceną razy ilość. Suma całego zamówienia jest liczona i zapisywana jako całkowita liczba groszy. Przy prezentacji grosze pozostają `bigint` aż do formatowania.
 
-### Eksperyment z awarią
+Historia zachowuje także relację do produktu, a FK używa `ON DELETE RESTRICT`: usuwanie produktu powiązanego z pozycją zamówienia jest zablokowane. Kopie nazwy, kodu i ceny nadal pokazują stan z chwili zakupu, niezależnie od późniejszej zmiany bieżącego produktu. `/order-history` pokazuje wyłącznie zamówienia konta demonstracyjnego, sortuje je od najnowszych i wyświetla wartości zapisane w snapshotach.
 
-Tymczasowo dodałem `throw new Error("… (secret detail)")` w `app/product-list/page.tsx`, zbudowałem wersję
-produkcyjną i otworzyłem `/product-list`, potem usunąłem wymuszenie i zbudowałem ponownie.
+## Seed i powtarzalność
 
-- Log serwera: pełny komunikat i stos wywołań oraz `digest: '2099649742'`.
-- Przeglądarka: widok z `error.tsx` („Nie udało się wczytać katalogu”, kod zgłoszenia = digest, przycisk
-  „Spróbuj ponownie” wywołujący `retry()`); w HTML nie było treści komunikatu — tylko digest.
-- Status HTTP to **200**, bo `loading.tsx` tworzy granicę Suspense: szkielet strony został wysłany strumieniowo,
-  zanim błąd wystąpił, więc nagłówka nie można już zmienić.
-- Strona katalogu wywołuje `connection()`, więc renderuje się przy żądaniu. Bez tego Next.js prerenderowałby ją
-  podczas `next build`, a wymuszony wyjątek przerwałby build — to byłby błąd budowania, a nie test granicy błędu
-  obsługiwanej przy żądaniu.
+`data/products.json` pozostaje wejściem dla importu i testów; działająca aplikacja nie odczytuje z niego katalogu. Seed najpierw waliduje całą tablicę za pomocą istniejącego walidatora, sprawdza 100 produktów i obecność wszystkich czterech kategorii, a następnie zapisuje dane w jednej transakcji. Upserty kategorii, produktów, konta, koszyka i czterech zamówień używają stabilnych kluczy; pozycje seedowanego koszyka i zamówień są odtwarzane w tej samej transakcji. Błąd walidacji lub zapisu nie pozostawia częściowo zaimportowanych danych. Ponowne uruchomienie daje tę samą zawartość demonstracyjną bez duplikatów i nie czyści bezwarunkowo pozostałych tabel.
 
-## Odpowiedzi na pytania
-
-**`page.tsx` a `layout.tsx`.** `page.tsx` to unikalna treść jednej trasy i czyni segment publicznie dostępnym.
-`layout.tsx` opakowuje stronę i wszystkie zagnieżdżone segmenty (`children`); przy nawigacji między nimi zostaje
-zamontowany i nie renderuje się ponownie.
-
-**Czy publiczna strona potrzebuje osobnego layoutu?** Nie. Root layout obejmuje wszystkie strony. Dodałem tylko
-`app/product-list/layout.tsx`, bo zawiera elementy wspólne dla listy i przyszłych szczegółów produktu
-(`/product-list/[id]` w Lab 07): okruszki z powrotem do katalogu i notę o cenach brutto.
-
-**Co pozostaje wspólne przy nawigacji przez `Link`?** Layouty powyżej zmienianego segmentu (nagłówek, nawigacja,
-stopka, layout katalogu) i ich stan po stronie klienta. Wymieniany jest tylko segment strony; `Link` prefetchuje
-trasę i nie przeładowuje dokumentu.
-
-**Gdzie wykonuje się funkcja repozytorium?** Tylko na serwerze — w Server Component `/product-list` i w Route
-Handlerze. `repository.ts` importuje `server-only`, więc import do komponentu klienta kończy się błędem budowania.
-
-**Jakie dane trafiają do przeglądarki?** Wyrenderowany HTML i payload RSC z wynikiem renderowania. Jako propsy
-komponentów klienta trafia tylko to, co im przekazano: `DescriptionToggle` dostaje jeden string z opisem. Nie trafia
-plik JSON, moduł repozytorium ani walidator.
-
-**Dlaczego import całego JSON do komponentu klienta zmienia architekturę?** Plik trafiłby do bundla JavaScript
-pobieranego przez każdego użytkownika (rozmiar, ujawnienie wszystkich danych), filtrowanie odbywałoby się w
-przeglądarce, a dane byłyby zamrożone w chwili budowania. Zniknęłaby granica repozytorium, więc w Lab 08 nie dałoby
-się podmienić JSON na bazę bez przebudowy widoków.
-
-**Czy `use client` wyklucza początkowe renderowanie HTML na serwerze?** Nie. Komponent klienta jest prerenderowany
-do HTML na serwerze, a w przeglądarce dostaje hydratację. `use client` wyznacza granicę: kod komponentu i jego
-importy trafiają także do bundla klienta.
-
-**Dlaczego brak funkcjonalności nie jest awarią?** Koszyk i historia to zaplanowany, przewidywalny stan aplikacji;
-strona działa poprawnie i mówi o tym użytkownikowi. Awaria to nieoczekiwany błąd, który należy zalogować; pusty
-katalog to po prostu `[]` i zwykły komunikat w widoku.
-
-**Czy `error.tsx` przechwytuje błąd layoutu w tym samym segmencie?** Nie. `error.tsx` opakowuje `page`,
-`loading`, `not-found` i zagnieżdżone layouty, ale nie `layout.tsx` tego samego segmentu. Błąd w
-`app/product-list/layout.tsx` obsłużyłaby granica wyżej (`app/error.tsx` lub `global-error.tsx` dla root layoutu).
-
-**Dlaczego widok „nie znaleziono” nie zawsze oznacza HTTP 404?** W odpowiedzi strumieniowej status i nagłówki są
-wysyłane z pierwszym fragmentem. Jeśli `notFound()` zostanie wywołane, gdy część strony (np. szkielet z
-`loading.tsx`) już została wysłana, status 200 jest już ustalony — Next.js pokazuje widok 404 i dodaje
-`<meta name="robots" content="noindex">`. Nieznany URL bez dopasowanej trasy daje prawdziwe 404 (sprawdzone).
-
-## Rozszerzenia
-
-**Read-only API — `GET /api/products`.** Parametry: `type` = `cpu|gpu|ram|disk`, `stock` = `all|available|unavailable`
-(domyślnie `all`), `sort` = `name|newest` (domyślnie `name`). Nieznany parametr, powtórzony parametr lub niepoprawna
-wartość → 400 `{ error, details[] }`. Poprawne zapytanie bez wyników → 200 `[]`. Awaria repozytorium → 500 z
-ogólnym komunikatem (szczegóły tylko w logu). Strona i Route Handler korzystają z tego samego `productRepository`;
-strona nie wysyła żądania HTTP do własnego API.
-
-**Ładowanie.** `app/product-list/loading.tsx` + opcjonalne opóźnienie repozytorium ze zmiennej środowiskowej:
+Seed w Prisma 7 uruchamia się jawnie:
 
 ```bash
-PRODUCT_REPOSITORY_DELAY_MS=1500 npm run start      # PowerShell: $env:PRODUCT_REPOSITORY_DELAY_MS=1500; npm run start
+npm run db:seed
 ```
 
-W produkcji `Link` prefetchuje szkielet `loading.tsx` dynamicznej trasy, więc po kliknięciu stan ładowania pojawia
-się natychmiast, a katalog dociera strumieniowo. W developmencie trasa jest kompilowana przy pierwszym wejściu i
-prefetch nie działa, więc pierwsze przejście trwa dłużej, a stan ładowania bywa widoczny także bez opóźnienia.
+Migracja tworzy strukturę, `generate` odtwarza typowany klient, a seed zapisuje demonstracyjne rekordy — to trzy różne operacje. Transakcja importu zapewnia atomowość zapisu, ale nie zastępuje sprawdzenia całego pliku przed pierwszym zapisem.
 
-**Eksperyment z layoutem.** W stopce (root layout) jest licznik `LayoutStateDemo` (`useState`). Po kilku kliknięciach
-i przejściu między stronami przez `Link` wartość zostaje, bo root layout nie jest odmontowywany — React podmienia
-tylko segment strony. Po pełnym przeładowaniu (F5 lub wpisanie adresu) licznik wraca do 0: przeglądarka ładuje nowy
-dokument, a stan istniał tylko w pamięci poprzedniego drzewa React.
+## Repozytorium i zachowanie sklepu
 
-## Dostępność i wygląd
+`ProductRepository` zachowuje `getProducts(criteria)` i `getProductById(id)`. Filtrowanie kategorii i stanu oraz sortowanie wykonuje PostgreSQL, nie pamięciowe pobieranie całej tabeli. `sort=name` używa `nameSortKey ASC, id ASC`; `sort=newest` używa `date DESC, id ASC`. Reguły te wraz z `COLLATE "C"` zachowują kolejność UTF-8 z wcześniejszego repozytorium dla polskich znaków, różnych wielkości liter, form NFC/NFD i remisów. Mapowanie bazy do modelu domenowego zamienia kategorię na `type`, zachowuje cenę w groszach i serializuje datę przez `toISOString()`. `nameSortKey` nie wycieka do widoków.
 
-`lang="pl"`, metadane z szablonem tytułu, jeden `h1` na stronę, `nav` z `aria-label`, `aria-current="page"` w
-nawigacji, link „Przejdź do treści”, przyciski jako `<button>` z `aria-expanded`, komunikaty stanu z `role="status"`
-/ `role="alert"`, siatka kart zawija się na małym ekranie. Style: `app/globals.css` (arkusz z materiałów kursu) +
-CSS Module dla kart produktów.
+Wcześniejsza walidacja parametrów URL nadal ogranicza zapytania do obsługiwanych filtrów. ID poza zakresem `1..2147483647` zwraca `null` bez zapytania ORM; nieznany prawidłowy ID to także `null`, poprawny pusty filtr to `[]`, a awaria bazy odrzuca Promise i trafia do istniejącej granicy błędu. Nie ma cichego fallbacku do JSON.
 
-## Grafiki i źródła
+Katalog, szczegóły, metadane szczegółu, modal, rekomendacje, strony segmentowe, koszyk i historia zamówień czytają aktualną bazę przy obsłudze żądania. Odpowiednie Server Components wywołują `connection()` przed zapytaniem; nie ma `generateStaticParams` ani buforowania produktu, które ukrywałoby zapis po restarcie.
 
-- `public/images/products/{cpu,gpu,ram,disk}.webp` — własne grafiki zastępcze wygenerowane skryptem
-  `scripts/generate-images.mjs`; do dowolnego użytku w projekcie.
-- `public/images/politechnika-krakowska-logo.svg`, `app/favicon.ico`, `app/globals.css` — materiały przekazane w
-  ramach kursu; logo jest znakiem Politechniki Krakowskiej, użyte wyłącznie w projekcie dydaktycznym.
-- Dokumentacja: Next.js 16 (lokalnie `node_modules/next/dist/docs`): Project Structure, Layouts and Pages,
-  Linking and Navigating, Server and Client Components, Fetching Data, Error Handling, `error.js`, `not-found.js`,
-  `connection`, Route Handlers, Image; Node.js `Buffer.compare`; Vitest (vitest.dev); `server-only` (npm);
-  algorytm PRNG mulberry32.
+`/api/products` jest tylko do odczytu. Parametry `type`, `stock` i `sort` są walidowane; błędne zapytanie zwraca `400`, pusta lista `200 []`, a błąd bazy `500` bez ujawniania szczegółów wewnętrznych.
 
-## Ograniczenia
+## Rozszerzenie: analiza indeksu
 
-- JSON jest tylko do odczytu i trzymany w pamięci procesu; zmiana pliku wymaga restartu serwera. Brak trwałości
-  i spójności między procesami — to zadanie bazy w Lab 08.
-- Katalog renderuje wszystkie 100 produktów bez paginacji; filtry w interfejsie i szczegóły produktu będą w Lab 07.
-- `error.tsx` jest tylko w sekcji katalogu; błąd w layoucie katalogu lub root layoucie nie ma własnej granicy.
-- Obrazy są wspólne dla kategorii (cztery pliki), a nie dla produktów.
-- `npm audit` zgłasza 5 ostrzeżeń „high” w zależnościach deweloperskich szablonu; nie wymuszałem
-  `npm audit fix --force`, bo zmieniłby przypięte wersje.
-- Kolorystyka pochodzi z arkusza kursu; jasny tekst na tle `#8989e0` ma kontrast ok. 2,5:1, poniżej zalecanego
-  4,5:1 (WCAG AA).
+`npm run db:analyze-index` działa wyłącznie na `DATABASE_URL_TEST`. Tworzy 40 000 tymczasowych produktów, uruchamia `ANALYZE` i porównuje `EXPLAIN (ANALYZE, BUFFERS)` dla rzeczywistego kształtu zapytania katalogu: kategoria, dostępność, kolejność nazwy. W kontrolowanym porównaniu wyłącza indeks dostępności, aby wyizolować wpływ indeksu `(categoryCode, nameSortKey, id)`; indeksy są odtwarzane także w `finally`, a testowe rekordy usuwane.
 
-## Lab 07 — szczegóły i stan katalogu w URL
+Przykładowy lokalny pomiar 40 000 produktów:
 
-Dodano trasę `/product-list/[id]`. Identyfikator musi być wyłącznie nieoznaczonym
-ciągiem cyfr dziesiętnych bez zer wiodących, w zakresie `1..2147483647`.
-Niepoprawny identyfikator oraz poprawny, ale nieistniejący produkt prowadzą do
-`notFound()`, natomiast wyjątek repozytorium pozostaje wyjątkiem i trafia do
-granicy `error.tsx`. `generateMetadata` korzysta z tego samego repozytorium.
-Szczegóły pokazują nazwę, kod, kategorię, opis, cenę, stan, datę i obraz; produkt
-ze stanem `0` jest prawidłowym zasobem i ma własną stronę.
-
-Katalog przyjmuje parametry GET:
-
-| Parametr | Wartości | Domyślna |
+| Plan | Strategia | Czas wykonania |
 | --- | --- | --- |
-| `type` | `all`, `cpu`, `gpu`, `ram`, `disk` | `all` |
-| `stock` | `all`, `available`, `unavailable` | `all` |
-| `sort` | `name`, `newest` | `name` |
+| Bez indeksu kategorii/nazwy | indeks daty → filtr → jawne sortowanie | ok. 0,830 ms |
+| Z indeksem kategorii/nazwy | skan indeksu w wymaganej kolejności, bez sortowania | ok. 0,666 ms |
 
-Przykład: `/product-list?type=gpu&stock=available&sort=newest`. Formularz GET
-zachowuje pozostałe ustawienia, a skopiowany adres, odświeżenie oraz Wstecz/Dalej
-odtwarzają widok. Nieznane nazwy parametrów są ignorowane; puste, powtórzone lub
-niepoprawne wartości są zastępowane domyślnymi i zgłaszane krótkim komunikatem.
-Sortowanie po nazwie używa klucza NFC/lowercase i porządku bajtów UTF-8 z remisem
-po `id` rosnąco; `newest` sortuje datę malejąco, również z remisem po `id`.
+W tym pomiarze różnica czasu jest niewielka i podatna na szum; mierzalny efekt indeksu to usunięcie sortowania. To jednorazowy wynik zależny od cache, sprzętu, statystyk i danych, nie gwarancja przyspieszenia w produkcji. Przy 100 rekordach sekwencyjny skan może być tańszy. Każdy dodatkowy indeks zajmuje miejsce i zwiększa koszt `INSERT`, `UPDATE` i `DELETE`; warto utrzymywać tylko indeksy uzasadnione zapytaniami i pomiarami.
 
-`ProductCard` i nawigacja używają `Link`, więc wspólne layouty pozostają zamontowane.
-Jedynym komponentem klienta potrzebnym do aktywnej sekcji nawigacji jest `NavLink`
-z `usePathname`; repozytorium i filtrowanie pozostają po stronie serwera. Odczyt
-`searchParams` jest wykonywany przez `await`, a jego interpretacja jest oddzielona
-od typowanego zapytania repozytorium.
+## Rozszerzenie: atomowa rezerwacja stanu
 
-### Weryfikacja Lab 07
+`npm run db:test-reservation` przygotowuje tymczasowy produkt z jedną sztuką wyłącznie w bazie `_test`. Dwa niezależne połączenia PostgreSQL jednocześnie wykonują warunkowy zapis:
 
-Uruchomiono:
+```sql
+UPDATE "Product"
+SET "amount" = "amount" - 1
+WHERE "id" = $1 AND "amount" >= 1
+RETURNING "id";
+```
+
+Warunek i dekrementacja są jedną operacją atomową; dokładnie jedno żądanie dostaje zmieniony wiersz, a drugie widzi brak sztuki. Nie ma sekwencji „odczytaj, potem bezwarunkowo zapisz”, która mogłaby sprzedać ostatnią sztukę dwukrotnie. Test sprząta wyłącznie własne ID i zawsze sprawdza wynik obu konkurencyjnych prób.
+
+## Struktura projektu
 
 ```text
-npm run test — OK (62 testy)
-npm run lint — OK (2 istniejące ostrzeżenia o nieużywanym LayoutStateDemo)
-npm run build — OK; /product-list i /product-list/[id] są dynamiczne
+app/
+  actions/cart.ts            walidowane Server Actions dla mutacji
+  product-list/              katalog, szczegóły, rekomendacje i modal
+  basket/page.tsx            seedowany koszyk demonstracyjny
+  order-history/page.tsx     zamówienia i snapshoty cen
+  api/products/route.ts      tylko do odczytu
+components/                  layout, nawigacja i produkty
+components/cart/             formularze dodawania, ilości i checkoutu
+data/products.json           zwalidowane źródło importu (nie jest runtime storage)
+lib/db.ts                    współdzielony serwerowy PrismaClient
+lib/cart/                    serwis transakcyjny koszyka i checkoutu
+lib/demo-user.ts             stałe bezpiecznego konta demonstracyjnego
+lib/products/                kontrakt, walidacja, kryteria i repozytorium Prisma
+prisma/
+  schema.prisma
+  migrations/                historia DDL oraz ręcznych ograniczeń SQL
+  seed.ts
+scripts/
+  set-product-amount.ts      lokalna zmiana stanu produktu
+  test-integration.ts        bezpieczny runner oddzielnej bazy
+  test-reservation.ts        próba dwóch równoczesnych rezerwacji
+  analyze-catalog-index.ts   porównanie EXPLAIN na większym zbiorze
+tests/
+  cart-form-input.test.ts
+  integration/cart-workflow.test.ts
+  integration/repository.test.ts
 ```
 
-## Rozszerzenia Lab 07
+## Sprawdzone scenariusze
 
-Wszystkie rozszerzenia są zaimplementowane:
+- Dwie migracje odtwarzają się na pustej bazie; ograniczenia CHECK i sortowanie `COLLATE "C"` są częścią historii migracji.
+- Dwukrotny seed: 4 kategorie, 100 produktów, 1 konto i koszyk, 3 pozycje koszyka, 4 zamówienia.
+- Integracyjne testy koszyka obejmują add/increment, zmianę ilości, usuwanie, błędne wejście, niedostępny produkt, ceny i sumy.
+- Checkout integracyjnie weryfikuje pusty koszyk, brak użytkownika, nieaktualny stan, atomowe zmniejszenie, czyszczenie koszyka, snapshoty, rollback po awarii zapisu, równoczesne duplikaty i ponowienia z kluczem idempotencji.
+- Integracja repozytorium: zgodność sortowania Unicode, daty z milisekundami, połączone filtry, brak ID, cena snapshotu, ograniczenia SQL i kaskada usuwania koszyka.
+- Zmiana stanu przez skrypt jest widoczna w katalogu i szczegółach, przeżywa restart aplikacji i kontenera, a ilość ujemna jest odrzucana. Stan demonstracyjnego produktu po weryfikacji został przywrócony do `data/products.json`.
+- Dwie jednoczesne rezerwacje ostatniej sztuki: dokładnie jedna udana.
+- Analiza planu porównuje indeks na 40 000 kontrolowanych rekordów.
 
-- **Parallel Routes:** `app/product-list/@recommendations` jest slotem (nie segmentem
-  URL) i pokazuje deterministycznie trzy najnowsze produkty obok katalogu. `default.tsx`
-  zapewnia pusty stan slotu przy bezpośrednim wejściu i odświeżeniu.
-- **Intercepting Routes:** `app/product-list/@modal/(.)[id]` przechwytuje przejście
-  z obrazu karty do `/product-list/<id>` i pokazuje modal. Bezpośrednie wejście w ten
-  adres renderuje pełną stronę szczegółów. Zamknięcie używa `router.back()`, Escape
-  działa z klawiatury, a fokus przechodzi na przycisk zamknięcia; Wstecz/Dalej
-  kontrolują stan modala przez historię. `(.)` odnosi się do segmentu trasy i pomija
-  sloty `@modal` oraz `@recommendations`.
-- **Catch-all segments:** `/catalog/strict/[...slug]` wymaga co najmniej jednego
-  segmentu, a `/catalog/optional/[[...slug]]` dopuszcza także brak segmentów.
-  Obsługiwane są ścieżki `/<type>` i `/<type>/<id>`; liczba segmentów, kategoria
-  oraz zgodność produktu z kategorią są walidowane. `slug` jest tablicą segmentów
-  ścieżki, niezależną od parametrów query.
-- **Prerendering:** `generateStaticParams` wybiera pierwsze trzy produkty w stabilnym
-  porządku nazwy. Build potwierdza ich SSG; `dynamicParams = true` pozwala pozostałym
-  identyfikatorom pobierać aktualne dane przy żądaniu, co zachowuje zgodność z
-  przyszłą bazą danych w Lab 08.
-- **Tailwind CSS 4:** dodano `tailwindcss@4`, `@tailwindcss/postcss@4`,
-  `postcss`, `postcss.config.mjs` oraz `@import "tailwindcss"`. Klasy Tailwind
-  uzupełniają istniejące style katalogu i szczegółów bez zmiany ich zachowania.
+Sprawdzone lokalnie: `npm run lint`, `npx tsc --noEmit`, `npm run test`, `npm run test:integration`, `npm run db:validate`, `npm run db:deploy` i `npm run build` przechodzą. Testy integracyjne obejmują 7 testów repozytorium i 12 testów koszyka/checkoutu, a runner dodatkowo sprawdza atomową rezerwację i plan zapytania. Build renderuje stronę główną statycznie, a strony czytające produkty dynamicznie na żądanie.
 
-Weryfikacja rozszerzeń: `npm run test` — 62 testy OK; `npm run lint` — 0 błędów
-(dwa wcześniejsze ostrzeżenia o nieużywanym `LayoutStateDemo`); `npm run build` —
-OK, z trasami SSG dla trzech produktów, dynamicznymi trasami catch-all i trasą
-intercepted modal.
+## Najważniejsze decyzje
+
+- **Kontener, wolumen, baza:** kontener jest uruchomionym procesem PostgreSQL, nazwany wolumen przechowuje pliki danych poza cyklem życia kontenera, a baza to logiczny zbiór schematów i tabel w tym procesie. `pg_isready` potwierdza gotowość do połączeń, nie poprawność schematu ani sukces migracji.
+- **CLI, generator, adapter:** konfiguracja CLI wskazuje schemat, migracje, seed i URL; generator tworzy klienta z typami dla schematu; adapter konfiguruje runtime połączenie z PostgreSQL. Żaden z tych elementów nie waliduje automatycznie danych wejściowych użytkownika.
+- **Połączenie:** klient aplikacji jest `server-only` i współdzielony między renderowaniami oraz przeładowaniami modułów w development. Seed i skrypty tworzą własne klienty i zamykają je w `finally`.
+- **Ochrona przeglądarki:** `server-only` blokuje import modułu bazy do Client Component; widoki otrzymują wyłącznie jawnie mapowane dane domenowe.
+- **Trwałość i błędy:** zmiana produktu jest zapisem PostgreSQL, wolumenem utrwalona; brak bazy to błąd, nie pusty katalog. Lokalne narzędzie zapisu nie jest publicznym API.
+- **Snapshot zamówienia:** suma w koszyku jest wyliczana z bieżących cen; pozycja zamówienia i suma zamówienia są zapisywane z ceną z chwili zakupu. Stare zamówienie nie zmienia wartości po zmianie ceny katalogowej.
+- **Renderowanie na żądanie:** poprawny zapis nie wystarczyłby przy statycznie prerenderowanej albo buforowanej stronie. `connection()` wraz z brakiem cache powoduje odczyt aktualnego rekordu przy następnym żądaniu.
+- **Ograniczenia typu:** typy TypeScript opisują kod aplikacji, nie niezaufane wejście; JSON jest walidowany przed seedem, a kluczowe reguły są także wymuszane w PostgreSQL.
+- **Transakcja:** spina wielowierszowy seed atomowo; nie wykrywa sama niepoprawnego pliku i nie zastępuje walidacji przed rozpoczęciem zapisu.

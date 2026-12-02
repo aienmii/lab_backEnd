@@ -1,8 +1,10 @@
 import Link from "next/link";
+import { connection } from "next/server";
 import { formatPrice } from "@/lib/format";
 import { productRepository } from "@/lib/products/repository";
 
 export default async function Recommendations() {
+  await connection();
   const products = (await productRepository.getProducts({ sort: "newest" })).slice(0, 3);
   return (
     <aside className="recommendations" aria-labelledby="recommendations-title">

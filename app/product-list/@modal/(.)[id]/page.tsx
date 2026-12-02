@@ -1,12 +1,14 @@
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 import CloseModal from "@/components/products/CloseModal";
 import { productRepository } from "@/lib/products/repository";
 import { parseProductId } from "@/lib/products/route";
 import { PRODUCT_TYPE_LABELS } from "@/lib/products/types";
 
 export default async function ProductImageModal({ params }: { params: Promise<{ id: string }> }) {
+  await connection();
   const id = parseProductId((await params).id);
   if (id === null) notFound();
   const product = await productRepository.getProductById(id);

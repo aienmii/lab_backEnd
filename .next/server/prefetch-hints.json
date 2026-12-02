@@ -36,35 +36,7 @@
       }
     }
   },
-  "/basket": {
-    "hints": 64,
-    "slots": {
-      "children": {
-        "hints": 96,
-        "slots": {
-          "children": {
-            "hints": 160,
-            "slots": null
-          }
-        }
-      }
-    }
-  },
   "/catalog": {
-    "hints": 64,
-    "slots": {
-      "children": {
-        "hints": 96,
-        "slots": {
-          "children": {
-            "hints": 160,
-            "slots": null
-          }
-        }
-      }
-    }
-  },
-  "/order-history": {
     "hints": 64,
     "slots": {
       "children": {
@@ -84,33 +56,6 @@
       "children": {
         "hints": 160,
         "slots": null
-      }
-    }
-  },
-  "/product-list/[id]": {
-    "hints": 64,
-    "slots": {
-      "children": {
-        "hints": 96,
-        "slots": {
-          "children": {
-            "hints": 96,
-            "slots": {
-              "children": {
-                "hints": 160,
-                "slots": null
-              }
-            }
-          },
-          "modal": {
-            "hints": 0,
-            "slots": null
-          },
-          "recommendations": {
-            "hints": 0,
-            "slots": null
-          }
-        }
       }
     }
   }
