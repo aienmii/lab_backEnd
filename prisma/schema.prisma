@@ -1,0 +1,102 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../lib/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Category {
+  code     String    @id @db.VarChar(4)
+  name     String    @db.Text
+  products Product[]
+}
+
+model User {
+  id            String   @id @db.VarChar(64)
+  name          String   @db.Text
+  email         String   @unique(map: "User_email_key") @db.Text
+  emailVerified Boolean  @default(false)
+  image         String?  @db.Text
+  createdAt     DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime @updatedAt @db.Timestamptz(3)
+  cart          Cart?
+  orders        Order[]
+}
+
+model Cart {
+  id        String     @id @default(cuid()) @db.VarChar(30)
+  userId    String     @unique(map: "Cart_userId_key") @db.VarChar(64)
+  createdAt DateTime   @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime   @updatedAt @db.Timestamptz(3)
+  user      User       @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  items     CartItem[]
+}
+
+model CartItem {
+  cartId    String   @db.VarChar(30)
+  productId Int
+  quantity  Int
+  cart      Cart     @relation(fields: [cartId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@id([cartId, productId])
+  @@index([productId], map: "CartItem_productId_idx")
+}
+
+enum OrderStatus {
+  PENDING
+  PAID
+  SHIPPED
+  CANCELLED
+}
+
+model Order {
+  id          String      @id @db.VarChar(32)
+  orderNumber String      @unique(map: "Order_orderNumber_key") @db.VarChar(32)
+  checkoutKey String?     @unique(map: "Order_checkoutKey_key") @db.Uuid
+  userId      String      @db.VarChar(64)
+  status      OrderStatus
+  totalAmount BigInt
+  createdAt   DateTime    @db.Timestamptz(3)
+  user        User        @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  items       OrderItem[]
+
+  @@index([userId, createdAt(sort: Desc)], map: "Order_userId_createdAt_idx")
+}
+
+model OrderItem {
+  orderId     String  @db.VarChar(32)
+  productId   Int
+  productName String  @db.Text
+  productCode String  @db.VarChar(10)
+  quantity    Int
+  unitPrice   BigInt
+  lineTotal   BigInt
+  order       Order   @relation(fields: [orderId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+  product     Product @relation(fields: [productId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@id([orderId, productId])
+  @@index([productId], map: "OrderItem_productId_idx")
+}
+
+model Product {
+  id           Int      @id
+  code         String   @unique(map: "Product_code_key") @db.VarChar(10)
+  name         String   @db.Text
+  description  String   @db.Text
+  image        String   @db.Text
+  price        Int
+  amount       Int
+  date         DateTime @db.Timestamptz(3)
+  nameSortKey  String   @db.Text
+  categoryCode String   @db.VarChar(4)
+  category     Category @relation(fields: [categoryCode], references: [code], onDelete: Restrict, onUpdate: Cascade)
+  cartItems    CartItem[]
+  orderItems   OrderItem[]
+
+  @@index([categoryCode, nameSortKey, id], map: "Product_categoryCode_nameSortKey_id_idx")
+  @@index([categoryCode, date(sort: Desc), id], map: "Product_categoryCode_date_id_idx")
+  @@index([amount], map: "Product_amount_idx")
+}
