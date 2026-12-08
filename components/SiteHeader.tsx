@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { NAV_LINKS, SITE } from "@/lib/site";
+import AuthControls from "./AuthControls";
 import NavLink from "./NavLink";
 
 export default function SiteHeader() {
@@ -15,6 +16,9 @@ export default function SiteHeader() {
               <NavLink href={link.href}>{link.label}</NavLink>
             </li>
           ))}
+          <li>
+            <AuthControls />
+          </li>
         </ul>
       </nav>
     </header>

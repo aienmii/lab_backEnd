@@ -1,12 +1,32 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
+import AuthControls from "@/components/AuthControls";
 import { prisma } from "@/lib/db";
-import { DEMO_USER } from "@/lib/demo-user";
+import { getCurrentSession } from "@/lib/auth-session";
 import { formatBigIntPrice } from "@/lib/format";
 import styles from "./order-history.module.css";
 
-export const metadata: Metadata = { title: "Historia zamówień" };
+export const metadata: Metadata = {
+  title: "Historia Twoich zamówień",
+  description:
+    "Przeglądaj wyłącznie własne zamówienia w Computer Shop, sprawdzaj ich daty i statusy oraz zapisane ceny produktów kupionych wcześniej.",
+  robots: { index: false, follow: false },
+  openGraph: {
+    title: "Historia Twoich zamówień | Computer Shop 2026",
+    description:
+      "Przeglądaj wyłącznie własne zamówienia w Computer Shop, sprawdzaj ich daty i statusy oraz zapisane ceny produktów kupionych wcześniej.",
+    type: "website",
+    images: [{ url: "/images/products/cpu.webp", alt: "Procesor komputerowy" }],
+  },
+  twitter: {
+    card: "summary",
+    title: "Historia Twoich zamówień | Computer Shop 2026",
+    description:
+      "Przeglądaj wyłącznie własne zamówienia w Computer Shop, sprawdzaj ich daty i statusy oraz zapisane ceny produktów kupionych wcześniej.",
+    images: ["/images/products/cpu.webp"],
+  },
+};
 
 const statusLabels = {
   PENDING: "Oczekujące",
@@ -24,8 +44,24 @@ const statusStyles = {
 
 export default async function OrderHistoryPage() {
   await connection();
+  const session = await getCurrentSession();
+  if (!session) {
+    return (
+      <section className={styles.page} aria-labelledby="history-title">
+        <header className={styles.pageHeader}>
+          <p className={styles.eyebrow}>Twoje zakupy</p>
+          <h1 id="history-title">Historia zamówień</h1>
+        </header>
+        <div className={styles.emptyState} role="status">
+          <p>Zaloguj się przez GitHub, aby zobaczyć własne zamówienia.</p>
+          <AuthControls />
+        </div>
+      </section>
+    );
+  }
+
   const orders = await prisma.order.findMany({
-    where: { userId: DEMO_USER.id },
+    where: { userId: session.user.id },
     orderBy: [{ createdAt: "desc" }, { id: "asc" }],
     include: { items: { orderBy: { productName: "asc" } } },
   });
@@ -35,7 +71,7 @@ export default async function OrderHistoryPage() {
       <header className={styles.pageHeader}>
         <p className={styles.eyebrow}>Twoje zakupy</p>
         <h1 id="history-title">Historia zamówień</h1>
-        <p>Konto demonstracyjne: {DEMO_USER.name}</p>
+        <p>Zamówienia użytkownika: {session.user.name}</p>
       </header>
       {orders.length > 0 ? (
         <ul className={styles.orders} aria-label="Lista zamówień">

@@ -1,0 +1,1 @@
+select * from computer_shop_test.users_info where user_id = 1;

@@ -113,7 +113,9 @@ body {
   list-style: none;
 }
 
-#main-header ul a {
+#main-header ul a,
+#main-header ul button,
+#main-header ul .auth-user {
   display: block;
   padding: 9px 13px;
   border-radius: 8px;
@@ -124,14 +126,42 @@ body {
   transition: background 0.2s ease, color 0.2s ease;
 }
 
+#main-header ul button {
+  border: 0;
+  background: transparent;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+#main-header ul button:disabled {
+  cursor: wait;
+  opacity: 0.7;
+}
+
+#main-header ul .auth-user {
+  max-width: 16rem;
+  overflow-wrap: anywhere;
+}
+
+#main-header ul .auth-error {
+  display: block;
+  max-width: 20rem;
+  padding: 0.5rem;
+  color: var(--surface);
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
+}
+
 #main-header ul a:hover,
-#main-header ul a.active {
+#main-header ul a.active,
+#main-header ul button:hover:not(:disabled) {
   background: rgba(255, 255, 255, 0.16);
   color: white;
 }
 
-#main-header a:focus-visible {
-  outline: 2px solid #93c5fd;
+#main-header a:focus-visible,
+#main-header button:focus-visible {
+  outline: 2px solid var(--accent);
   outline-offset: 3px;
 }
 
@@ -511,7 +541,9 @@ body {
     gap: 5px;
   }
 
-  #main-header ul a {
+  #main-header ul a,
+  #main-header ul button,
+  #main-header ul .auth-user {
     padding: 8px 10px;
     font-size: 0.82rem;
   }
@@ -543,9 +575,15 @@ body {
     gap: 3px;
   }
 
-  #main-header ul a {
+  #main-header ul a,
+  #main-header ul button,
+  #main-header ul .auth-user {
     padding: 7px;
     font-size: 0.75rem;
+  }
+
+  #main-header ul .auth-user {
+    max-width: 9rem;
   }
 
   #home h1 {

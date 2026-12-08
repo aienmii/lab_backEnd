@@ -16,6 +16,7 @@ if (databaseUrl) {
 }
 
 const userId = "lab08-workflow-test-user";
+const otherUserId = "lab09-workflow-test-user-b";
 const productIds = [MAX_INT32 - 1_000, MAX_INT32 - 999] as const;
 const productCodes = ["WFLW000001", "WFLW000002"] as const;
 
@@ -31,6 +32,18 @@ describe.skipIf(!databaseUrl)("database-backed cart and checkout workflow", () =
         id: userId,
         name: "Użytkownik testowy koszyka",
         email: "lab08-workflow-test@example.invalid",
+        emailVerified: false,
+        createdAt: new Date("2026-10-01T00:00:00.000Z"),
+        updatedAt: new Date("2026-10-01T00:00:00.000Z"),
+      },
+      update: {},
+    });
+    await client.user.upsert({
+      where: { id: otherUserId },
+      create: {
+        id: otherUserId,
+        name: "Drugi użytkownik testowy",
+        email: "lab09-workflow-user-b@example.invalid",
         emailVerified: false,
         createdAt: new Date("2026-10-01T00:00:00.000Z"),
         updatedAt: new Date("2026-10-01T00:00:00.000Z"),
@@ -69,7 +82,9 @@ describe.skipIf(!databaseUrl)("database-backed cart and checkout workflow", () =
 
   beforeEach(async () => {
     await client.order.deleteMany({ where: { userId } });
+    await client.order.deleteMany({ where: { userId: otherUserId } });
     await client.cartItem.deleteMany({ where: { cart: { userId } } });
+    await client.cartItem.deleteMany({ where: { cart: { userId: otherUserId } } });
     for (const [index, productId] of productIds.entries()) {
       await client.product.update({
         where: { id: productId },
@@ -86,8 +101,11 @@ describe.skipIf(!databaseUrl)("database-backed cart and checkout workflow", () =
   afterAll(async () => {
     try {
       await client.order.deleteMany({ where: { userId } });
+      await client.order.deleteMany({ where: { userId: otherUserId } });
       await client.cart.deleteMany({ where: { userId } });
+      await client.cart.deleteMany({ where: { userId: otherUserId } });
       await client.user.deleteMany({ where: { id: userId } });
+      await client.user.deleteMany({ where: { id: otherUserId } });
       await client.product.deleteMany({ where: { id: { in: [...productIds] } } });
     } finally {
       await client.$disconnect();
@@ -104,6 +122,48 @@ describe.skipIf(!databaseUrl)("database-backed cart and checkout workflow", () =
     const { items } = await service.getCart(userId);
     expect(items).toHaveLength(1);
     expect(items[0].quantity).toBe(2);
+  });
+
+  it("keeps each user's cart isolated when another user's product id is submitted", async () => {
+    await service.addProduct(productIds[0], userId);
+    await service.addProduct(productIds[1], otherUserId);
+
+    await expect(
+      service.updateItem(productIds[1], { type: "set", quantity: 2 }, userId),
+    ).rejects.toMatchObject({ code: "ITEM_NOT_IN_CART" });
+    await expect(
+      service.updateItem(productIds[1], { type: "set", quantity: 2 }, otherUserId),
+    ).resolves.toBe(2);
+    await expect(
+      service.updateItem(productIds[1], { type: "remove" }, userId),
+    ).rejects.toMatchObject({ code: "ITEM_NOT_IN_CART" });
+    expect((await service.getCart(userId)).items).toMatchObject([
+      { productId: productIds[0], quantity: 1 },
+    ]);
+    expect((await service.getCart(otherUserId)).items).toMatchObject([
+      { productId: productIds[1], quantity: 2 },
+    ]);
+  });
+
+  it("handles two concurrent additions without losing an increment or overselling cart stock", async () => {
+    await Promise.all([
+      service.addProduct(productIds[0], userId),
+      service.addProduct(productIds[0], userId),
+    ]);
+    expect((await service.getCart(userId)).items).toMatchObject([
+      { productId: productIds[0], quantity: 2 },
+    ]);
+
+    await client.cartItem.deleteMany({ where: { cart: { userId } } });
+    await client.product.update({ where: { id: productIds[0] }, data: { amount: 1 } });
+    const attempts = await Promise.allSettled([
+      service.addProduct(productIds[0], userId),
+      service.addProduct(productIds[0], userId),
+    ]);
+    expect(attempts.filter((attempt) => attempt.status === "fulfilled")).toHaveLength(1);
+    expect((await service.getCart(userId)).items).toMatchObject([
+      { productId: productIds[0], quantity: 1 },
+    ]);
   });
 
   it("updates quantity, decreases by one, and removes an item", async () => {
@@ -145,6 +205,38 @@ describe.skipIf(!databaseUrl)("database-backed cart and checkout workflow", () =
     await expect(
       service.updateItem(productIds[0], { type: "set", quantity: 2 }, userId),
     ).rejects.toMatchObject({ code: "INSUFFICIENT_STOCK" });
+    expect((await service.getCart(userId)).items[0].quantity).toBe(1);
+  });
+
+  it("allows an over-stocked item to be reduced after inventory drops to zero", async () => {
+    await service.addProduct(productIds[0], userId);
+    await service.addProduct(productIds[0], userId);
+    await client.product.update({ where: { id: productIds[0] }, data: { amount: 0 } });
+
+    await expect(
+      service.updateItem(productIds[0], { type: "decrease" }, userId),
+    ).resolves.toBe(1);
+    await expect(
+      service.updateItem(productIds[0], { type: "set", quantity: 1 }, userId),
+    ).rejects.toMatchObject({ code: "INSUFFICIENT_STOCK" });
+  });
+
+  it("enforces the quantity range in PostgreSQL even when application validation is bypassed", async () => {
+    await service.addProduct(productIds[0], userId);
+    const cart = await client.cart.findUniqueOrThrow({ where: { userId } });
+
+    await expect(
+      client.$executeRaw`
+        UPDATE "CartItem" SET "quantity" = 0
+        WHERE "cartId" = ${cart.id} AND "productId" = ${productIds[0]}
+      `,
+    ).rejects.toThrow();
+    await expect(
+      client.$executeRaw`
+        UPDATE "CartItem" SET "quantity" = 100
+        WHERE "cartId" = ${cart.id} AND "productId" = ${productIds[0]}
+      `,
+    ).rejects.toThrow();
     expect((await service.getCart(userId)).items[0].quantity).toBe(1);
   });
 

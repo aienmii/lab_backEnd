@@ -19,10 +19,23 @@ export default function CartItemControls({
     updateCartItemAction,
     INITIAL_CART_ACTION_STATE,
   );
-  const maximumQuantity = Math.max(1, Math.min(99, stock));
+  const maximumQuantity = stock >= 1 ? Math.min(99, stock) : Math.max(quantity, 1);
+  const errorId = `cart-item-error-${productId}`;
+  const stockWarningId = `cart-item-stock-${productId}`;
+  const exceedsStock = quantity > stock;
+  const describedBy = [state.error ? errorId : null, exceedsStock ? stockWarningId : null]
+    .filter(Boolean)
+    .join(" ");
 
   return (
     <div className="cart-item-controls">
+      {exceedsStock && (
+        <p id={stockWarningId} role="alert">
+          {stock < 1
+            ? "Ten produkt jest już niedostępny. Usuń go z koszyka."
+            : `Dostępnych jest tylko ${stock} szt., a w koszyku masz ${quantity}. Zmniejsz ilość lub usuń pozycję.`}
+        </p>
+      )}
       <form action={formAction}>
         <input type="hidden" name="productId" value={productId} />
         <button
@@ -30,7 +43,7 @@ export default function CartItemControls({
           name="intent"
           value="decrease"
           aria-label={`Zmniejsz ilość produktu ${productName}`}
-          disabled={pending || quantity <= 1 || stock < 1}
+          disabled={pending || quantity <= 1}
         >
           −
         </button>
@@ -44,6 +57,8 @@ export default function CartItemControls({
             defaultValue={quantity}
             required
             inputMode="numeric"
+            aria-invalid={state.error ? true : undefined}
+            aria-describedby={describedBy || undefined}
           />
         </label>
         <button type="submit" name="intent" value="set" disabled={pending || stock < 1}>
@@ -68,7 +83,7 @@ export default function CartItemControls({
           <span className="sr-only">: {productName}</span>
         </button>
       </form>
-      {state.error && <p role="alert">{state.error}</p>}
+      {state.error && <p id={errorId} role="alert">{state.error}</p>}
       {state.success && <p role="status">{state.success}</p>}
     </div>
   );

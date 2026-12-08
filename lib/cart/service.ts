@@ -3,7 +3,7 @@ import { Prisma, type PrismaClient } from "@/lib/generated/prisma/client";
 
 const MAX_INT32 = 2_147_483_647;
 const MAX_CART_QUANTITY = 99;
-const MAX_TRANSACTION_ATTEMPTS = 4;
+const MAX_TRANSACTION_ATTEMPTS = 8;
 
 export type CartMutation =
   | { type: "increase" }
@@ -45,9 +45,20 @@ function assertQuantity(quantity: number): void {
 }
 
 function isRetryableTransactionError(error: unknown): boolean {
+  if (error instanceof Prisma.PrismaClientKnownRequestError) {
+    return error.code === "P2034" || error.code === "P2002";
+  }
+
+  if (typeof error !== "object" || error === null || !("name" in error) || error.name !== "DriverAdapterError") {
+    return false;
+  }
+
+  const cause = "cause" in error ? error.cause : null;
   return (
-    error instanceof Prisma.PrismaClientKnownRequestError &&
-    (error.code === "P2034" || error.code === "P2002")
+    typeof cause === "object" &&
+    cause !== null &&
+    "kind" in cause &&
+    (cause.kind === "TransactionWriteConflict" || cause.kind === "UniqueConstraintViolation")
   );
 }
 
@@ -95,7 +106,7 @@ export function createCartService(client: PrismaClient) {
             orderBy: { productId: "asc" },
             include: {
               product: {
-                select: { id: true, name: true, code: true, price: true, amount: true },
+                select: { id: true, name: true, code: true, image: true, price: true, amount: true },
               },
             },
           },
@@ -179,9 +190,13 @@ export function createCartService(client: PrismaClient) {
           mutation.type === "increase"
             ? item.quantity + 1
             : mutation.type === "decrease"
-              ? Math.min(item.quantity - 1, item.product.amount)
+              ? item.quantity - 1
               : mutation.quantity;
-        ensureQuantityFitsStock(quantity, item.product.amount);
+        if (mutation.type === "decrease") {
+          assertQuantity(quantity);
+        } else {
+          ensureQuantityFitsStock(quantity, item.product.amount);
+        }
 
         await transaction.cartItem.update({
           where: { cartId_productId: { cartId: item.cartId, productId } },
@@ -235,7 +250,7 @@ export function createCartService(client: PrismaClient) {
               orderBy: { productId: "asc" },
               include: {
                 product: {
-                  select: { id: true, name: true, code: true, price: true, amount: true },
+                  select: { id: true, name: true, code: true, image: true, price: true, amount: true },
                 },
               },
             },

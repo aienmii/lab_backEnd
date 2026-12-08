@@ -1,7 +1,7 @@
 var R=require("../../chunks/ssr/[turbopack]_runtime.js")("server/app/_global-error/page.js")
 R.c("server/chunks/ssr/[root-of-the-server]__0hg5gib._.js")
 R.c("server/chunks/ssr/node_modules_next_dist_0nkkbfv._.js")
-R.c("server/chunks/ssr/[root-of-the-server]__1i-i4gs._.js")
+R.c("server/chunks/ssr/[root-of-the-server]__0iydn73._.js")
 R.c("server/chunks/ssr/[root-of-the-server]__06--h5f._.js")
 R.c("server/chunks/ssr/node_modules_next_dist_compiled_@opentelemetry_api_index_1oy1nwh.js")
 R.c("server/chunks/ssr/node_modules_next_dist_client_components_builtin_global-error_0q-w892.js")

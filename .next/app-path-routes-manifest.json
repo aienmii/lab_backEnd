@@ -2,6 +2,7 @@
   "/_global-error/page": "/_global-error",
   "/_not-found/page": "/_not-found",
   "/about/page": "/about",
+  "/api/auth/[...all]/route": "/api/auth/[...all]",
   "/api/products/route": "/api/products",
   "/basket/page": "/basket",
   "/catalog/optional/[[...slug]]/page": "/catalog/optional/[[...slug]]",

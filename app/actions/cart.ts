@@ -2,11 +2,11 @@
 
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
-import { DEMO_USER } from "@/lib/demo-user";
 import { CartWorkflowError, type CartMutation } from "@/lib/cart/service";
 import { cartService } from "@/lib/cart/server";
 import { readCheckoutKey, readProductId, readQuantity } from "@/lib/cart/form-input";
 import type { CartActionState } from "@/lib/cart/action-state";
+import { getCurrentSession } from "@/lib/auth-session";
 
 function errorState(error: unknown): CartActionState {
   if (error instanceof CartWorkflowError) return { error: error.message };
@@ -28,7 +28,9 @@ export async function addProductAction(
   if (productId === null) return { error: "Nieprawidłowy identyfikator produktu." };
 
   try {
-    await cartService.addProduct(productId, DEMO_USER.id);
+    const session = await getCurrentSession();
+    if (!session) return { error: "Zaloguj się, aby dodać produkt do własnego koszyka." };
+    await cartService.addProduct(productId, session.user.id);
     revalidateCartAndProducts(productId);
     return { success: "Produkt dodano do koszyka." };
   } catch (error) {
@@ -58,7 +60,9 @@ export async function updateCartItemAction(
   }
 
   try {
-    await cartService.updateItem(productId, mutation, DEMO_USER.id);
+    const session = await getCurrentSession();
+    if (!session) return { error: "Zaloguj się, aby zmienić własny koszyk." };
+    await cartService.updateItem(productId, mutation, session.user.id);
     revalidateCartAndProducts(productId);
     return { success: mutation.type === "remove" ? "Produkt usunięto z koszyka." : "Koszyk został zaktualizowany." };
   } catch (error) {
@@ -68,16 +72,18 @@ export async function updateCartItemAction(
 
 export async function checkoutAction(
   _previousState: CartActionState,
-  _formData: FormData,
+  formData: FormData,
 ): Promise<CartActionState> {
   void _previousState;
-  const checkoutKey = readCheckoutKey(_formData);
+  const checkoutKey = readCheckoutKey(formData);
   if (checkoutKey === null) {
     return { error: "Nieprawidłowy identyfikator zamówienia. Odśwież stronę i spróbuj ponownie." };
   }
 
   try {
-    const order = await cartService.checkout(DEMO_USER.id, checkoutKey);
+    const session = await getCurrentSession();
+    if (!session) return { error: "Zaloguj się, aby złożyć zamówienie z własnego koszyka." };
+    const order = await cartService.checkout(session.user.id, checkoutKey);
     revalidatePath("/basket");
     revalidatePath("/order-history");
     revalidatePath("/product-list");

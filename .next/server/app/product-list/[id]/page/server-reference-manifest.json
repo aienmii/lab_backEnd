@@ -1,6 +1,6 @@
 {
   "node": {
-    "60751e1b543a2ef043a77535f116ae27e2f132340f": {
+    "603a2e8bbcf3a53912f2fbd9e515d6006e585bdaf1": {
       "workers": {
         "app/product-list/[id]/page": {
           "moduleId": 30443,
