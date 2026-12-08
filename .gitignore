@@ -8,4 +8,5 @@ out/
 build/
 coverage/
 lib/generated/prisma/
+.vercel/
 
