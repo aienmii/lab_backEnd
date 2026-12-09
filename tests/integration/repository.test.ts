@@ -11,6 +11,11 @@ import { NAME_FIXTURE, NAME_FIXTURE_EXPECTED_IDS, makeProduct } from "../fixture
 const databaseUrl = process.env.DATABASE_URL_TEST ?? "postgresql://unused:unused@localhost:5432/unused_test";
 const fixtureIds = NAME_FIXTURE.map(({ id }) => MAX_INT32 - 100 + id);
 
+
+const DEMO_USER_ID = "lab08-demo-user";
+const DEMO_CART_ID = "lab08-demo-cart";
+const DEMO_ORDER_IDS = ["lab08-order-001", "lab08-order-002", "lab08-order-003", "lab08-order-004"];
+
 if (process.env.DATABASE_URL_TEST) {
   const testDatabase = new URL(process.env.DATABASE_URL_TEST);
   const mainDatabase = process.env.DATABASE_URL_MAIN ?? process.env.DATABASE_URL;
@@ -29,6 +34,71 @@ describe.skipIf(!process.env.DATABASE_URL_TEST)("Prisma product repository integ
     adapter: new PrismaPg({ connectionString: databaseUrl! }),
   });
   const repository = createPrismaProductRepository(client);
+
+  async function removeDemoOwnerFixture() {
+    // Order -> User is ON DELETE RESTRICT, so orders go first; order items cascade.
+    await client.order.deleteMany({ where: { userId: DEMO_USER_ID } });
+    await client.cart.deleteMany({ where: { userId: DEMO_USER_ID } });
+    await client.user.deleteMany({ where: { id: DEMO_USER_ID } });
+  }
+
+  async function createDemoOwnerFixture() {
+    await removeDemoOwnerFixture();
+    const createdAt = new Date("2026-10-01T00:00:00.000Z");
+    await client.user.create({
+      data: {
+        id: DEMO_USER_ID,
+        name: "Lab 08 demo user (test fixture)",
+        email: "lab08-demo@example.invalid",
+        emailVerified: true,
+        createdAt,
+        updatedAt: createdAt,
+      },
+    });
+    await client.cart.create({
+      data: {
+        id: DEMO_CART_ID,
+        userId: DEMO_USER_ID,
+        items: {
+          create: [
+            { productId: 9, quantity: 1 },
+            { productId: 2, quantity: 2 },
+            { productId: 3, quantity: 1 },
+          ],
+        },
+      },
+    });
+
+    const products = await client.product.findMany({ where: { id: { in: [1, 2, 3, 4] } } });
+    const byId = new Map(products.map((product) => [product.id, product]));
+    for (const [index, orderId] of DEMO_ORDER_IDS.entries()) {
+      const productIds = index === 0 ? [1, 2] : [index + 1];
+      const items = productIds.map((productId) => {
+        const product = byId.get(productId);
+        if (!product) throw new Error(`Catalog product ${productId} is missing; run the seed first.`);
+        const unitPrice = BigInt(product.price);
+        return {
+          productId,
+          productName: product.name,
+          productCode: product.code,
+          quantity: 1,
+          unitPrice,
+          lineTotal: unitPrice,
+        };
+      });
+      await client.order.create({
+        data: {
+          id: orderId,
+          orderNumber: `LAB08-2026-00${index + 1}`,
+          userId: DEMO_USER_ID,
+          status: "PENDING",
+          totalAmount: items.reduce((sum, item) => sum + item.lineTotal, 0n),
+          createdAt: new Date(createdAt.getTime() + index * 1000),
+          items: { create: items },
+        },
+      });
+    }
+  }
 
   beforeAll(async () => {
     await client.$connect();
@@ -66,10 +136,12 @@ describe.skipIf(!process.env.DATABASE_URL_TEST)("Prisma product repository integ
         });
       }
     });
+    await createDemoOwnerFixture();
   });
 
   afterAll(async () => {
     try {
+      await removeDemoOwnerFixture();
       await client.product.deleteMany({ where: { id: { in: fixtureIds } } });
     } finally {
       await client.$disconnect();
@@ -111,9 +183,9 @@ describe.skipIf(!process.env.DATABASE_URL_TEST)("Prisma product repository integ
     expect(await repository.getProductById(MAX_INT32)).toBeNull();
   });
 
-  it("seeds one demo cart and four stable orders with immutable purchase-price snapshots", async () => {
+  it("keeps one demo cart and four stable orders with immutable purchase-price snapshots", async () => {
     const user = await client.user.findUniqueOrThrow({
-      where: { id: "lab08-demo-user" },
+      where: { id: DEMO_USER_ID },
       include: { cart: { include: { items: true } }, orders: { include: { items: true } } },
     });
     expect(user.email).toBe("lab08-demo@example.invalid");
@@ -142,7 +214,7 @@ describe.skipIf(!process.env.DATABASE_URL_TEST)("Prisma product repository integ
 
   it("enforces one cart per user and cascades cart deletion to cart items", async () => {
     await expect(
-      client.cart.create({ data: { id: "lab08-duplicate-cart", userId: "lab08-demo-user" } }),
+      client.cart.create({ data: { id: "lab08-duplicate-cart", userId: DEMO_USER_ID } }),
     ).rejects.toThrow();
 
     await client.user.create({
@@ -172,48 +244,53 @@ describe.skipIf(!process.env.DATABASE_URL_TEST)("Prisma product repository integ
 
   it("allows persistent updates and relies on database constraints for invalid writes", async () => {
     const id = fixtureIds[0];
+    // The rows the constraint checks target must exist, otherwise "rejects" would only
+    // prove "record not found" instead of a CHECK/UNIQUE/FK violation.
+    expect(await client.cartItem.count({ where: { cartId: DEMO_CART_ID, productId: 9 } })).toBe(1);
+    expect(await client.orderItem.count({ where: { orderId: DEMO_ORDER_IDS[0], productId: 1 } })).toBe(1);
+
     await client.product.update({ where: { id }, data: { amount: 9 } });
     expect((await repository.getProductById(id))?.amount).toBe(9);
     await expect(client.product.update({ where: { id }, data: { amount: -1 } })).rejects.toThrow();
     await expect(client.product.update({ where: { id }, data: { price: -1 } })).rejects.toThrow();
     await expect(
       client.cartItem.update({
-        where: { cartId_productId: { cartId: "lab08-demo-cart", productId: 9 } },
+        where: { cartId_productId: { cartId: DEMO_CART_ID, productId: 9 } },
         data: { quantity: 0 },
       }),
     ).rejects.toThrow();
     await expect(
       client.cartItem.update({
-        where: { cartId_productId: { cartId: "lab08-demo-cart", productId: 9 } },
+        where: { cartId_productId: { cartId: DEMO_CART_ID, productId: 9 } },
         data: { quantity: 100 },
       }),
     ).rejects.toThrow();
     await expect(
       client.cartItem.create({
-        data: { cartId: "lab08-demo-cart", productId: 9, quantity: 1 },
+        data: { cartId: DEMO_CART_ID, productId: 9, quantity: 1 },
       }),
     ).rejects.toThrow();
     await expect(
       client.orderItem.update({
-        where: { orderId_productId: { orderId: "lab08-order-001", productId: 1 } },
+        where: { orderId_productId: { orderId: DEMO_ORDER_IDS[0], productId: 1 } },
         data: { quantity: 0 },
       }),
     ).rejects.toThrow();
     await expect(
       client.orderItem.update({
-        where: { orderId_productId: { orderId: "lab08-order-001", productId: 1 } },
+        where: { orderId_productId: { orderId: DEMO_ORDER_IDS[0], productId: 1 } },
         data: { unitPrice: -1n },
       }),
     ).rejects.toThrow();
     await expect(
       client.orderItem.update({
-        where: { orderId_productId: { orderId: "lab08-order-001", productId: 1 } },
+        where: { orderId_productId: { orderId: DEMO_ORDER_IDS[0], productId: 1 } },
         data: { lineTotal: 0n },
       }),
     ).rejects.toThrow();
     await expect(
       client.order.update({
-        where: { id: "lab08-order-001" },
+        where: { id: DEMO_ORDER_IDS[0] },
         data: { orderNumber: "LAB08-2026-002" },
       }),
     ).rejects.toThrow();
@@ -266,6 +343,7 @@ describe.skipIf(!process.env.DATABASE_URL_TEST)("Prisma product repository integ
       }),
     ).rejects.toThrow();
     await expect(client.category.delete({ where: { code: "cpu" } })).rejects.toThrow();
+    // Product 1 is referenced by an order item of the fixture order -> FK RESTRICT.
     await expect(client.product.delete({ where: { id: 1 } })).rejects.toThrow();
   });
 });
