@@ -1,0 +1,16 @@
+{
+  "node": {
+    "603a2e8bbcf3a53912f2fbd9e515d6006e585bdaf1": {
+      "workers": {
+        "app/product-list/@recommendations/page": {
+          "moduleId": 28810,
+          "async": true,
+          "codeHash": null
+        }
+      },
+      "exportedName": "addProductAction",
+      "filename": "app/actions/cart.ts"
+    }
+  },
+  "edge": {}
+}

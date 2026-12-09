@@ -1,0 +1,3 @@
+module.exports=[66188,a=>{"use strict";var b=a.i(7997),c=a.i(95936);a.s(["default",0,function(){return(0,b.jsxs)("section",{className:"content error","aria-labelledby":"not-found-title",children:[(0,b.jsx)("h1",{id:"not-found-title",children:"Nie znaleziono strony"}),(0,b.jsx)("p",{children:"Strona o podanym adresie nie istnieje albo została przeniesiona."}),(0,b.jsxs)("p",{children:[(0,b.jsx)(c.default,{href:"/",children:"Wróć na stronę główną"})," lub ",(0,b.jsx)(c.default,{href:"/product-list",children:"przejdź do katalogu"}),"."]})]})},"metadata",0,{title:"Nie znaleziono strony"}])},2894,function(a){a.n(a.i(66188))}];
+
+//# sourceMappingURL=app_not-found_tsx_1gi3i27._.js.map

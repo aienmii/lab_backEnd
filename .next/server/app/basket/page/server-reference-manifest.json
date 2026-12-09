@@ -1,0 +1,27 @@
+{
+  "node": {
+    "6000e0ba27f47137df63e68bf5049fc82a32581ec0": {
+      "workers": {
+        "app/basket/page": {
+          "moduleId": 38176,
+          "async": true,
+          "codeHash": null
+        }
+      },
+      "exportedName": "updateCartItemAction",
+      "filename": "app/actions/cart.ts"
+    },
+    "60fd5a2ea9d327cc7718bf5cbc4610b9de6312e575": {
+      "workers": {
+        "app/basket/page": {
+          "moduleId": 38176,
+          "async": true,
+          "codeHash": null
+        }
+      },
+      "exportedName": "checkoutAction",
+      "filename": "app/actions/cart.ts"
+    }
+  },
+  "edge": {}
+}

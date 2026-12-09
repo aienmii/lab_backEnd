@@ -1,6 +1,8 @@
 import Image from "next/image";
+import Link from "next/link";
 import { formatPrice } from "@/lib/format";
 import { PRODUCT_TYPE_LABELS, type Product } from "@/lib/products/types";
+import AddToCartForm from "@/components/cart/AddToCartForm";
 import DescriptionToggle from "./DescriptionToggle";
 import styles from "./products.module.css";
 
@@ -10,10 +12,12 @@ export default function ProductCard({ product }: { product: Product }) {
 
   return (
     <article className={styles.card} aria-labelledby={`product-${product.id}`}>
-      <Image src={product.image} alt={`Ilustracja kategorii: ${category}`} width={96} height={96} className={styles.image} />
+      <Link href={`/product-list/${product.id}`} aria-label={`Powiększ obraz produktu ${product.name}`}>
+        <Image src={product.image} alt={`Ilustracja kategorii: ${category}`} width={96} height={96} className={styles.image} />
+      </Link>
       <div className={styles.body}>
         <h2 id={`product-${product.id}`} className={styles.name}>
-          {product.name}
+          <Link href={`/product-list/${product.id}`}>{product.name}</Link>
         </h2>
         <dl className={styles.meta}>
           <div>
@@ -32,6 +36,11 @@ export default function ProductCard({ product }: { product: Product }) {
           </div>
         </dl>
         <DescriptionToggle description={product.description} />
+        <AddToCartForm
+          productId={product.id}
+          productName={product.name}
+          available={available}
+        />
       </div>
     </article>
   );

@@ -1,0 +1,3 @@
+module.exports=[17096,a=>{"use strict";var b=a.i(7997),c=a.i(95936);a.s(["default",0,function(){return(0,b.jsxs)("section",{className:"content error",children:[(0,b.jsx)("h1",{children:"Nie znaleziono produktu"}),(0,b.jsx)("p",{children:"Produkt o podanym identyfikatorze nie istnieje."}),(0,b.jsx)(c.default,{href:"/product-list",children:"Wróć do katalogu"})]})}])},15274,function(a){a.n(a.i(17096))}];
+
+//# sourceMappingURL=app_product-list_%5Bid%5D_not-found_tsx_06g0cn6._.js.map

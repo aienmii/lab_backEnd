@@ -1,0 +1,49 @@
+{
+  "node": {
+    "6000e0ba27f47137df63e68bf5049fc82a32581ec0": {
+      "workers": {
+        "app/basket/page": {
+          "moduleId": 38176,
+          "async": true,
+          "codeHash": null
+        }
+      },
+      "filename": "app/actions/cart.ts",
+      "exportedName": "updateCartItemAction"
+    },
+    "60fd5a2ea9d327cc7718bf5cbc4610b9de6312e575": {
+      "workers": {
+        "app/basket/page": {
+          "moduleId": 38176,
+          "async": true,
+          "codeHash": null
+        }
+      },
+      "filename": "app/actions/cart.ts",
+      "exportedName": "checkoutAction"
+    },
+    "603a2e8bbcf3a53912f2fbd9e515d6006e585bdaf1": {
+      "workers": {
+        "app/product-list/@recommendations/page": {
+          "moduleId": 28810,
+          "async": true,
+          "codeHash": null
+        },
+        "app/product-list/[id]/page": {
+          "moduleId": 30443,
+          "async": true,
+          "codeHash": null
+        },
+        "app/product-list/page": {
+          "moduleId": 15735,
+          "async": true,
+          "codeHash": null
+        }
+      },
+      "filename": "app/actions/cart.ts",
+      "exportedName": "addProductAction"
+    }
+  },
+  "edge": {},
+  "encryptionKey": "0QKa0POhvmoDBnmqDSDl9gUfBPKjJOxmsIl7fhU1l6g="
+}

@@ -1,0 +1,3 @@
+module.exports=[46341,a=>{"use strict";var b=a.i(7997);a.s(["default",0,function({children:a,modal:c,recommendations:d}){return(0,b.jsxs)("div",{className:"catalog",children:[(0,b.jsx)("nav",{"aria-label":"Okruszki",className:"breadcrumbs",children:(0,b.jsxs)("ol",{children:[(0,b.jsx)("li",{}),(0,b.jsx)("li",{})]})}),(0,b.jsx)("div",{className:"catalog-content",children:a}),d,c,(0,b.jsx)("aside",{className:"catalog-note","aria-label":"Informacje o cenach",children:"Ceny brutto w złotych (PLN). Produkty z zerowym stanem są widoczne, ale oznaczone jako niedostępne."})]})}])},24926,function(a){a.n(a.i(46341))}];
+
+//# sourceMappingURL=app_product-list_layout_tsx_0xlles_._.js.map

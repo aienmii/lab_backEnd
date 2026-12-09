@@ -4,3 +4,10 @@ const priceFormat = new Intl.NumberFormat("pl-PL", { style: "currency", currency
 export function formatPrice(grosze: number): string {
   return priceFormat.format(grosze / 100);
 }
+
+/** Formats arbitrarily large integer grosze without converting the amount to a float. */
+export function formatBigIntPrice(grosze: bigint): string {
+  const whole = grosze / 100n;
+  const fraction = String(grosze % 100n).padStart(2, "0");
+  return `${new Intl.NumberFormat("pl-PL").format(whole)},${fraction} zł`;
+}
